@@ -81,19 +81,19 @@ func ParseSpec(src string) (Spec, []Problem) {
 
 // Box is one person in the chart.
 type Box struct {
-	Slug      string  `json:"slug,omitempty"`
-	X         float64 `json:"x"`
-	Y         float64 `json:"y"`
-	W         float64 `json:"w"`
-	H         float64 `json:"h"`
-	Name      string  `json:"name"`
+	Slug string  `json:"slug,omitempty"`
+	X    float64 `json:"x"`
+	Y    float64 `json:"y"`
+	W    float64 `json:"w"`
+	H    float64 `json:"h"`
+	Name string  `json:"name"`
 	// Born is the birth name line ("geb. Schmidt") when it differs.
-	Born      string  `json:"born,omitempty"`
-	Life      string  `json:"life,omitempty"`
-	Place     string  `json:"place,omitempty"`
-	Sex       string  `json:"sex,omitempty"`
-	Root      bool    `json:"root,omitempty"`
-	Anonymous bool    `json:"anonymous,omitempty"`
+	Born      string `json:"born,omitempty"`
+	Life      string `json:"life,omitempty"`
+	Place     string `json:"place,omitempty"`
+	Sex       string `json:"sex,omitempty"`
+	Root      bool   `json:"root,omitempty"`
+	Anonymous bool   `json:"anonymous,omitempty"`
 	// More: the person has relatives beyond the chart in its direction.
 	More bool `json:"more,omitempty"`
 }

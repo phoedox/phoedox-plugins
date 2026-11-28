@@ -710,13 +710,13 @@ func compact(m map[string]any) map[string]any {
 
 // Report is what add_family answers.
 type Report struct {
-	Created     []string `json:"created,omitempty"`
-	Updated     []string `json:"updated,omitempty"`
-	Links       int      `json:"links"`
-	Kept        []string `json:"kept,omitempty"`
-	Problems    []string `json:"problems,omitempty"`
-	Suggestions int      `json:"suggestions,omitempty"`
-	Note        string   `json:"note,omitempty"`
+	Created     []string          `json:"created,omitempty"`
+	Updated     []string          `json:"updated,omitempty"`
+	Links       int               `json:"links"`
+	Kept        []string          `json:"kept,omitempty"`
+	Problems    []string          `json:"problems,omitempty"`
+	Suggestions int               `json:"suggestions,omitempty"`
+	Note        string            `json:"note,omitempty"`
 	Refs        map[string]string `json:"refs,omitempty"`
 }
 

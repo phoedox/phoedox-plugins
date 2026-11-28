@@ -41,7 +41,10 @@ var (
 	monRe    = regexp.MustCompile(`^(?:(\d{1,2})\.?\s+)?([a-zäöü]{3,9})\.?\s+(\d{3,4})$`)
 	betRe    = regexp.MustCompile(`^(?:between|bet|zwischen)\s+(.+?)\s+(?:and|und|-|–)\s+(.+)$`)
 	rangeRe  = regexp.MustCompile(`^(\d{3,4})\s*[-–/]\s*(\d{3,4})$`)
-	prefixes = []struct{ words []string; qual string }{
+	prefixes = []struct {
+		words []string
+		qual  string
+	}{
 		{[]string{"about", "abt", "abt.", "approx", "approx.", "circa", "ca", "ca.", "c.", "um", "etwa", "~", "est", "est."}, "about"},
 		{[]string{"before", "bef", "bef.", "vor", "<"}, "before"},
 		{[]string{"after", "aft", "aft.", "nach", ">"}, "after"},
