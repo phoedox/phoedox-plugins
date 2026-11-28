@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "properties": {
+    "person": {
+      "type": "string",
+      "description": "Only this person's relatives (empty = everyone)"
+    },
+    "living": {
+      "type": "string",
+      "enum": [
+        "anonymous",
+        "omit",
+        "show"
+      ],
+      "description": "Living people (default: the project's setting)"
+    }
+  }
+}

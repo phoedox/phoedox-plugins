@@ -218,6 +218,12 @@
   "icon": "qr-code"
  },
  {
+  "id": "genealogy",
+  "name": "Family tree",
+  "cat": "records",
+  "icon": "git-fork"
+ },
+ {
   "id": "gantt",
   "name": "Schedule",
   "cat": "blocks",

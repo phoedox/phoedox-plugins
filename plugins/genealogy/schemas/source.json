@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Source",
+  "description": "Where information comes from: a register, a certificate, a document, a story. Scans are attached to the entry.",
+  "x-i18n": {
+    "de": {
+      "title": "Quelle",
+      "description": "Woher Angaben stammen: Kirchenbuch, Urkunde, Dokument, Erzählung. Scans hängen am Eintrag."
+    }
+  },
+  "type": "object",
+  "properties": {
+    "source_type": {
+      "type": "string",
+      "title": "Type",
+      "enum": [
+        "church_book",
+        "civil_record",
+        "certificate",
+        "family_book",
+        "ahnenpass",
+        "gravestone",
+        "letter",
+        "photo",
+        "oral",
+        "website",
+        "gedcom",
+        "other"
+      ],
+      "x-i18n": {
+        "de": {
+          "title": "Art",
+          "enum": {
+            "church_book": "Kirchenbuch",
+            "civil_record": "Standesamtsregister",
+            "certificate": "Urkunde",
+            "family_book": "Familienbuch/Stammbuch",
+            "ahnenpass": "Ahnenpass",
+            "gravestone": "Grabstein",
+            "letter": "Brief",
+            "photo": "Foto",
+            "oral": "Erzählung",
+            "website": "Webseite/Datenbank",
+            "gedcom": "GEDCOM-Datei",
+            "other": "Sonstiges"
+          }
+        }
+      }
+    },
+    "repository": {
+      "type": "string",
+      "title": "Archive or holder",
+      "description": "e.g. 'Landeskirchliches Archiv Stuttgart', 'Aunt Maria'",
+      "x-i18n": {
+        "de": {
+          "title": "Archiv oder Besitzer"
+        }
+      }
+    },
+    "reference": {
+      "type": "string",
+      "title": "Reference",
+      "description": "Volume, year range or call number",
+      "x-i18n": {
+        "de": {
+          "title": "Signatur/Bestand"
+        }
+      }
+    },
+    "date": {
+      "type": "string",
+      "title": "Date",
+      "x-i18n": {
+        "de": {
+          "title": "Datum"
+        }
+      }
+    },
+    "url": {
+      "type": "string",
+      "title": "Link",
+      "format": "uri",
+      "x-i18n": {
+        "de": {
+          "title": "Link"
+        }
+      }
+    },
+    "notes": {
+      "type": "string",
+      "title": "Notes",
+      "x-i18n": {
+        "de": {
+          "title": "Notizen"
+        }
+      }
+    }
+  }
+}

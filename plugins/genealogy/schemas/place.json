@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Place",
+  "description": "A town, village or parish place under its name of today; names and districts at the time are kept here too.",
+  "x-i18n": {
+    "de": {
+      "title": "Ort",
+      "description": "Eine Stadt, ein Dorf oder ein Ortsteil unter dem heutigen Namen; Namen und Kreise von damals stehen ebenfalls hier."
+    }
+  },
+  "type": "object",
+  "properties": {
+    "historical_names": {
+      "type": "string",
+      "title": "Names at the time",
+      "description": "Earlier names and spellings with years, e.g. 'Breslau (until 1945)'",
+      "x-i18n": {
+        "de": {
+          "title": "Namen damals"
+        }
+      }
+    },
+    "district": {
+      "type": "string",
+      "title": "District today",
+      "x-i18n": {
+        "de": {
+          "title": "Landkreis heute"
+        }
+      }
+    },
+    "historical_district": {
+      "type": "string",
+      "title": "District at the time",
+      "description": "e.g. 'Oberamt Nürtingen (until 1938)'",
+      "x-i18n": {
+        "de": {
+          "title": "Kreis/Amt damals"
+        }
+      }
+    },
+    "state": {
+      "type": "string",
+      "title": "State or region today",
+      "x-i18n": {
+        "de": {
+          "title": "Bundesland/Region heute"
+        }
+      }
+    },
+    "historical_state": {
+      "type": "string",
+      "title": "State at the time",
+      "description": "e.g. 'Kingdom of Württemberg'",
+      "x-i18n": {
+        "de": {
+          "title": "Land/Staat damals"
+        }
+      }
+    },
+    "country": {
+      "type": "string",
+      "title": "Country today",
+      "x-i18n": {
+        "de": {
+          "title": "Staat heute"
+        }
+      }
+    },
+    "lat": {
+      "type": "number",
+      "title": "Latitude",
+      "x-i18n": {
+        "de": {
+          "title": "Breitengrad"
+        }
+      }
+    },
+    "lon": {
+      "type": "number",
+      "title": "Longitude",
+      "x-i18n": {
+        "de": {
+          "title": "Längengrad"
+        }
+      }
+    },
+    "gov_id": {
+      "type": "string",
+      "title": "GOV id",
+      "description": "Identifier in the historical gazetteer GOV (gov.genealogy.net)",
+      "x-i18n": {
+        "de": {
+          "title": "GOV-Kennung"
+        }
+      }
+    },
+    "notes": {
+      "type": "string",
+      "title": "Notes",
+      "x-i18n": {
+        "de": {
+          "title": "Notizen"
+        }
+      }
+    }
+  }
+}

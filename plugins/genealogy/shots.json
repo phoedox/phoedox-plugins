@@ -1,0 +1,265 @@
+{
+  "setup": [
+    {
+      "method": "POST",
+      "path": "/projects/${project}/plugins/com.phoedox.genealogy/tools/genealogy.add_family",
+      "body": {
+        "sources": [
+          {
+            "ref": "fb",
+            "title": "Familienstammbuch Müller",
+            "source_type": "family_book",
+            "repository": "Aunt Maria"
+          }
+        ],
+        "people": [
+          {
+            "ref": "anna",
+            "given_names": "Anna Maria",
+            "call_name": "Anna",
+            "surname": "Müller",
+            "birth_name": "Schmidt",
+            "sex": "w",
+            "birth": {
+              "date": "12.03.1921",
+              "place": {
+                "name": "Kirchheim unter Teck",
+                "district": "Landkreis Esslingen",
+                "historical_district": "Oberamt Kirchheim"
+              }
+            },
+            "baptism": {
+              "date": "20.03.1921",
+              "parish": {
+                "name": "Ev. Kirchengemeinde Kirchheim",
+                "denomination": "Protestant",
+                "records": "Archion, Taufen 1650–1950",
+                "place": {
+                  "name": "Kirchheim unter Teck",
+                  "district": "Landkreis Esslingen"
+                }
+              }
+            },
+            "death": {
+              "date": "2003-11-02",
+              "place": {
+                "name": "Nürtingen",
+                "district": "Landkreis Esslingen"
+              }
+            },
+            "occupation": "seamstress",
+            "sources": [
+              {
+                "source": "fb",
+                "facts": "birth, baptism, marriage",
+                "page": "3",
+                "certainty": "certain"
+              }
+            ]
+          },
+          {
+            "ref": "karl",
+            "given_names": "Karl",
+            "surname": "Müller",
+            "sex": "m",
+            "birth": {
+              "date": "um 1918"
+            },
+            "death": {
+              "date": "vor 1990"
+            }
+          },
+          {
+            "ref": "peter",
+            "given_names": "Peter",
+            "surname": "Müller",
+            "sex": "m",
+            "birth": {
+              "date": "1950"
+            }
+          },
+          {
+            "ref": "eva",
+            "given_names": "Eva",
+            "surname": "Müller",
+            "sex": "f",
+            "birth": {
+              "date": "1953-05"
+            }
+          },
+          {
+            "ref": "lena",
+            "given_names": "Lena",
+            "surname": "Müller",
+            "sex": "f",
+            "birth": {
+              "date": "1985-07-01"
+            }
+          },
+          {
+            "ref": "georg",
+            "given_names": "Georg",
+            "surname": "Schmidt",
+            "sex": "m",
+            "birth": {
+              "date": "1890"
+            },
+            "death": {
+              "date": "1944"
+            }
+          },
+          {
+            "ref": "maria",
+            "given_names": "Maria",
+            "surname": "Schmidt",
+            "birth_name": "Haller",
+            "sex": "f",
+            "birth": {
+              "date": "about 1895",
+              "place": {
+                "name": "Owen",
+                "district": "Landkreis Esslingen"
+              }
+            },
+            "death": {
+              "date": "1971"
+            }
+          },
+          {
+            "ref": "johann",
+            "given_names": "Johann",
+            "surname": "Müller",
+            "sex": "m",
+            "birth": {
+              "date": "1888-02-11",
+              "place": {
+                "name": "Dettingen unter Teck",
+                "district": "Landkreis Esslingen"
+              }
+            },
+            "death": {
+              "date": "1960"
+            },
+            "occupation": "carpenter"
+          },
+          {
+            "ref": "luise",
+            "given_names": "Luise",
+            "surname": "Müller",
+            "birth_name": "Kern",
+            "sex": "f",
+            "birth": {
+              "date": "1892"
+            },
+            "death": {
+              "date": "1958"
+            }
+          },
+          {
+            "ref": "tom",
+            "given_names": "Tom",
+            "surname": "Weber",
+            "sex": "m",
+            "birth": {
+              "date": "1983"
+            }
+          }
+        ],
+        "parents": [
+          {
+            "child": "peter",
+            "parent": "anna"
+          },
+          {
+            "child": "peter",
+            "parent": "karl"
+          },
+          {
+            "child": "eva",
+            "parent": "anna"
+          },
+          {
+            "child": "eva",
+            "parent": "karl"
+          },
+          {
+            "child": "lena",
+            "parent": "peter"
+          },
+          {
+            "child": "anna",
+            "parent": "georg"
+          },
+          {
+            "child": "anna",
+            "parent": "maria"
+          },
+          {
+            "child": "karl",
+            "parent": "johann"
+          },
+          {
+            "child": "karl",
+            "parent": "luise"
+          }
+        ],
+        "partners": [
+          {
+            "a": "anna",
+            "b": "karl",
+            "type": "marriage",
+            "wedding_date": "1949-06-18",
+            "wedding_place": {
+              "name": "Kirchheim unter Teck",
+              "district": "Landkreis Esslingen"
+            }
+          },
+          {
+            "a": "georg",
+            "b": "maria",
+            "wedding_date": "1919-05-03",
+            "wedding_place": {
+              "name": "Owen",
+              "district": "Landkreis Esslingen"
+            }
+          },
+          {
+            "a": "johann",
+            "b": "luise",
+            "wedding_date": "1913"
+          },
+          {
+            "a": "lena",
+            "b": "tom",
+            "type": "partnership"
+          }
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/documents",
+      "body": {
+        "type": "markdown",
+        "slug": "family-tree",
+        "title": "Family tree",
+        "category": "Family",
+        "markdown": "The Müller and Schmidt families from the Teck valley, collected from Aunt Maria's family book.\n\n```familytree\n@lena-mueller-1985\nview: ancestors\ngenerations: 4\ntitle: Lena's ancestors\n```\n"
+      }
+    }
+  ],
+  "shots": [
+    {
+      "name": "tree",
+      "path": "/p/${project}/d/family-tree",
+      "caption": "Ancestors of a person in a family tree block",
+      "wait": 2500
+    },
+    {
+      "name": "person",
+      "path": "/p/${project}/e/anna-maria-mueller-1921",
+      "caption": "A relative's page with family, places and sources",
+      "wait": 2500
+    }
+  ]
+}

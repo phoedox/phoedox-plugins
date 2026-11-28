@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Relative",
+  "description": "A person in the family tree. Places, parishes, parents, partners and sources are relations to other entries.",
+  "x-i18n": {
+    "de": {
+      "title": "Familienmitglied",
+      "description": "Eine Person im Stammbaum. Orte, Kirchengemeinden, Eltern, Partner und Quellen sind Beziehungen zu anderen Einträgen."
+    }
+  },
+  "type": "object",
+  "properties": {
+    "given_names": {
+      "type": "string",
+      "title": "Given names",
+      "description": "All given names as written in the records",
+      "x-i18n": {
+        "de": {
+          "title": "Vornamen"
+        }
+      }
+    },
+    "call_name": {
+      "type": "string",
+      "title": "Call name",
+      "description": "The given name the person was called by",
+      "x-i18n": {
+        "de": {
+          "title": "Rufname"
+        }
+      }
+    },
+    "surname": {
+      "type": "string",
+      "title": "Surname",
+      "description": "Last surname (after marriage)",
+      "x-i18n": {
+        "de": {
+          "title": "Nachname"
+        }
+      }
+    },
+    "birth_name": {
+      "type": "string",
+      "title": "Birth name",
+      "description": "Surname at birth, if different",
+      "x-i18n": {
+        "de": {
+          "title": "Geburtsname"
+        }
+      }
+    },
+    "other_names": {
+      "type": "string",
+      "title": "Other names and spellings",
+      "x-i18n": {
+        "de": {
+          "title": "Weitere Namen und Schreibweisen"
+        }
+      }
+    },
+    "sex": {
+      "type": "string",
+      "title": "Sex",
+      "enum": [
+        "female",
+        "male",
+        "diverse",
+        "unknown"
+      ],
+      "x-i18n": {
+        "de": {
+          "title": "Geschlecht",
+          "enum": {
+            "female": "weiblich",
+            "male": "männlich",
+            "diverse": "divers",
+            "unknown": "unbekannt"
+          }
+        }
+      }
+    },
+    "birth_date": {
+      "type": "string",
+      "title": "Birth date",
+      "description": "Exact (1850-03-12) or approximate: 'about 1850', 'before 1900', 'after 1850', 'between 1850 and 1855', '03.1850', '1850'",
+      "x-i18n": {
+        "de": {
+          "title": "Geburtsdatum"
+        }
+      }
+    },
+    "baptism_date": {
+      "type": "string",
+      "title": "Baptism date",
+      "description": "Exact (1850-03-12) or approximate: 'about 1850', 'before 1900', 'after 1850', 'between 1850 and 1855', '03.1850', '1850'",
+      "x-i18n": {
+        "de": {
+          "title": "Taufdatum"
+        }
+      }
+    },
+    "godparents": {
+      "type": "string",
+      "title": "Godparents",
+      "x-i18n": {
+        "de": {
+          "title": "Taufpaten"
+        }
+      }
+    },
+    "denomination": {
+      "type": "string",
+      "title": "Denomination",
+      "description": "e.g. Protestant (Lutheran), Roman Catholic, Reformed, Jewish",
+      "x-i18n": {
+        "de": {
+          "title": "Konfession"
+        }
+      }
+    },
+    "occupation": {
+      "type": "string",
+      "title": "Occupations",
+      "description": "Several separated by ';', with years when known, e.g. 'farmer; mayor (1890–1902)'",
+      "x-i18n": {
+        "de": {
+          "title": "Berufe"
+        }
+      }
+    },
+    "death_date": {
+      "type": "string",
+      "title": "Death date",
+      "description": "Exact (1850-03-12) or approximate: 'about 1850', 'before 1900', 'after 1850', 'between 1850 and 1855', '03.1850', '1850'",
+      "x-i18n": {
+        "de": {
+          "title": "Sterbedatum"
+        }
+      }
+    },
+    "cause_of_death": {
+      "type": "string",
+      "title": "Cause of death",
+      "x-i18n": {
+        "de": {
+          "title": "Todesursache"
+        }
+      }
+    },
+    "burial_date": {
+      "type": "string",
+      "title": "Burial date",
+      "description": "Exact (1850-03-12) or approximate: 'about 1850', 'before 1900', 'after 1850', 'between 1850 and 1855', '03.1850', '1850'",
+      "x-i18n": {
+        "de": {
+          "title": "Beerdigungsdatum"
+        }
+      }
+    },
+    "grave": {
+      "type": "string",
+      "title": "Grave",
+      "description": "Cemetery, grave location, still present or not",
+      "x-i18n": {
+        "de": {
+          "title": "Grab"
+        }
+      }
+    },
+    "living": {
+      "type": "string",
+      "title": "Living",
+      "description": "Unknown: Phoedox decides from the dates (born less than the configured years ago and no death)",
+      "enum": [
+        "unknown",
+        "yes",
+        "no"
+      ],
+      "x-i18n": {
+        "de": {
+          "title": "Lebt noch",
+          "enum": {
+            "unknown": "unbekannt",
+            "yes": "ja",
+            "no": "nein"
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "string",
+      "title": "Notes",
+      "x-i18n": {
+        "de": {
+          "title": "Notizen"
+        }
+      }
+    }
+  }
+}

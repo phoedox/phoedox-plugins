@@ -1,0 +1,75 @@
+{
+  "type": "object",
+  "properties": {
+    "living_public": {
+      "type": "string",
+      "title": "Living people outside the project",
+      "description": "In publications, shared single pages and for guests: how family trees show people who are probably alive.",
+      "enum": [
+        "anonymous",
+        "omit",
+        "show"
+      ],
+      "default": "anonymous",
+      "x-i18n": {
+        "en": {
+          "enum": {
+            "anonymous": "As “living person” without data",
+            "omit": "Leave them out",
+            "show": "Show everything"
+          }
+        },
+        "de": {
+          "title": "Lebende Personen außerhalb des Projekts",
+          "description": "In Veröffentlichungen, freigegebenen Einzelseiten und für Gäste: wie Stammbäume Personen zeigen, die vermutlich noch leben.",
+          "enum": {
+            "anonymous": "Als „lebende Person“ ohne Daten",
+            "omit": "Weglassen",
+            "show": "Alles zeigen"
+          }
+        }
+      }
+    },
+    "living_export": {
+      "type": "string",
+      "title": "Living people in GEDCOM exports",
+      "enum": [
+        "anonymous",
+        "omit",
+        "show"
+      ],
+      "default": "anonymous",
+      "x-i18n": {
+        "en": {
+          "enum": {
+            "anonymous": "As “living person” without data",
+            "omit": "Leave them out",
+            "show": "Export everything"
+          }
+        },
+        "de": {
+          "title": "Lebende Personen im GEDCOM-Export",
+          "enum": {
+            "anonymous": "Als „lebende Person“ ohne Daten",
+            "omit": "Weglassen",
+            "show": "Alles exportieren"
+          }
+        }
+      }
+    },
+    "living_years": {
+      "type": "integer",
+      "title": "Years after which someone counts as deceased",
+      "description": "Without a death date, people born more than this many years ago count as deceased.",
+      "minimum": 80,
+      "maximum": 150,
+      "default": 110,
+      "x-i18n": {
+        "de": {
+          "title": "Jahre, nach denen jemand als verstorben gilt",
+          "description": "Ohne Sterbedatum gelten Personen, die vor mehr als so vielen Jahren geboren sind, als verstorben."
+        }
+      }
+    }
+  }
+}

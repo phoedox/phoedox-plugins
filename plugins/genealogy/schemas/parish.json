@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Parish",
+  "description": "A parish or congregation whose registers record baptisms, marriages and burials.",
+  "x-i18n": {
+    "de": {
+      "title": "Kirchengemeinde",
+      "description": "Eine Pfarrei oder Gemeinde, deren Kirchenbücher Taufen, Trauungen und Beerdigungen verzeichnen."
+    }
+  },
+  "type": "object",
+  "properties": {
+    "denomination": {
+      "type": "string",
+      "title": "Denomination",
+      "x-i18n": {
+        "de": {
+          "title": "Konfession"
+        }
+      }
+    },
+    "church_district": {
+      "type": "string",
+      "title": "Deanery or diocese",
+      "x-i18n": {
+        "de": {
+          "title": "Dekanat, Kirchenkreis oder Bistum"
+        }
+      }
+    },
+    "records": {
+      "type": "string",
+      "title": "Registers",
+      "description": "Where the registers are kept today and which years, e.g. 'Archion, Taufen 1650–1875'",
+      "x-i18n": {
+        "de": {
+          "title": "Kirchenbücher"
+        }
+      }
+    },
+    "url": {
+      "type": "string",
+      "title": "Website",
+      "format": "uri",
+      "x-i18n": {
+        "de": {
+          "title": "Webseite"
+        }
+      }
+    },
+    "notes": {
+      "type": "string",
+      "title": "Notes",
+      "x-i18n": {
+        "de": {
+          "title": "Notizen"
+        }
+      }
+    }
+  }
+}

@@ -43,6 +43,9 @@ func TestManifests(t *testing.T) {
 					exists("tool input", tool.Input)
 				}
 			}
+			if m.Contributes.Settings != "" {
+				exists("settings schema", m.Contributes.Settings)
+			}
 			if m.Frontend != nil {
 				exists("frontend source", strings.TrimSuffix(m.Frontend.Module, ".js")+".ts")
 			}

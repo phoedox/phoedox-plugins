@@ -1,0 +1,891 @@
+{
+  "type": "object",
+  "properties": {
+    "people": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "description": "Name of the person inside this call (parents, partners, siblings refer to it)"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Slug of an existing relative to update"
+          },
+          "given_names": {
+            "type": "string"
+          },
+          "call_name": {
+            "type": "string"
+          },
+          "surname": {
+            "type": "string",
+            "description": "Surname after marriage"
+          },
+          "birth_name": {
+            "type": "string"
+          },
+          "other_names": {
+            "type": "string"
+          },
+          "sex": {
+            "type": "string",
+            "enum": [
+              "female",
+              "male",
+              "diverse",
+              "unknown"
+            ]
+          },
+          "birth": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string",
+                "description": "1850-03-12, 1850-03, 1850, about 1850, before 1900, between 1850 and 1855 (German and GEDCOM forms are understood)"
+              },
+              "place": {
+                "type": "object",
+                "description": "A place by today's name with its district; or \"@slug\" of an existing place.",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Today's name"
+                  },
+                  "district": {
+                    "type": "string",
+                    "description": "District (Landkreis) today"
+                  },
+                  "historical_names": {
+                    "type": "string",
+                    "description": "Names at the time, with years"
+                  },
+                  "historical_district": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "historical_state": {
+                    "type": "string"
+                  },
+                  "country": {
+                    "type": "string"
+                  },
+                  "gov_id": {
+                    "type": "string"
+                  },
+                  "lat": {
+                    "type": "number"
+                  },
+                  "lon": {
+                    "type": "number"
+                  },
+                  "as_written": {
+                    "type": "string",
+                    "description": "The place as the record writes it (kept on the relation)"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              },
+              "parish": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "denomination": {
+                    "type": "string"
+                  },
+                  "records": {
+                    "type": "string",
+                    "description": "Where the registers are kept, which years"
+                  },
+                  "place": {
+                    "type": "object",
+                    "description": "A place by today's name with its district; or \"@slug\" of an existing place.",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "description": "Today's name"
+                      },
+                      "district": {
+                        "type": "string",
+                        "description": "District (Landkreis) today"
+                      },
+                      "historical_names": {
+                        "type": "string",
+                        "description": "Names at the time, with years"
+                      },
+                      "historical_district": {
+                        "type": "string"
+                      },
+                      "state": {
+                        "type": "string"
+                      },
+                      "historical_state": {
+                        "type": "string"
+                      },
+                      "country": {
+                        "type": "string"
+                      },
+                      "gov_id": {
+                        "type": "string"
+                      },
+                      "lat": {
+                        "type": "number"
+                      },
+                      "lon": {
+                        "type": "number"
+                      },
+                      "as_written": {
+                        "type": "string",
+                        "description": "The place as the record writes it (kept on the relation)"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ]
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          },
+          "baptism": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string",
+                "description": "1850-03-12, 1850-03, 1850, about 1850, before 1900, between 1850 and 1855 (German and GEDCOM forms are understood)"
+              },
+              "place": {
+                "type": "object",
+                "description": "A place by today's name with its district; or \"@slug\" of an existing place.",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Today's name"
+                  },
+                  "district": {
+                    "type": "string",
+                    "description": "District (Landkreis) today"
+                  },
+                  "historical_names": {
+                    "type": "string",
+                    "description": "Names at the time, with years"
+                  },
+                  "historical_district": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "historical_state": {
+                    "type": "string"
+                  },
+                  "country": {
+                    "type": "string"
+                  },
+                  "gov_id": {
+                    "type": "string"
+                  },
+                  "lat": {
+                    "type": "number"
+                  },
+                  "lon": {
+                    "type": "number"
+                  },
+                  "as_written": {
+                    "type": "string",
+                    "description": "The place as the record writes it (kept on the relation)"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              },
+              "parish": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "denomination": {
+                    "type": "string"
+                  },
+                  "records": {
+                    "type": "string",
+                    "description": "Where the registers are kept, which years"
+                  },
+                  "place": {
+                    "type": "object",
+                    "description": "A place by today's name with its district; or \"@slug\" of an existing place.",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "description": "Today's name"
+                      },
+                      "district": {
+                        "type": "string",
+                        "description": "District (Landkreis) today"
+                      },
+                      "historical_names": {
+                        "type": "string",
+                        "description": "Names at the time, with years"
+                      },
+                      "historical_district": {
+                        "type": "string"
+                      },
+                      "state": {
+                        "type": "string"
+                      },
+                      "historical_state": {
+                        "type": "string"
+                      },
+                      "country": {
+                        "type": "string"
+                      },
+                      "gov_id": {
+                        "type": "string"
+                      },
+                      "lat": {
+                        "type": "number"
+                      },
+                      "lon": {
+                        "type": "number"
+                      },
+                      "as_written": {
+                        "type": "string",
+                        "description": "The place as the record writes it (kept on the relation)"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ]
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          },
+          "death": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string",
+                "description": "1850-03-12, 1850-03, 1850, about 1850, before 1900, between 1850 and 1855 (German and GEDCOM forms are understood)"
+              },
+              "place": {
+                "type": "object",
+                "description": "A place by today's name with its district; or \"@slug\" of an existing place.",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Today's name"
+                  },
+                  "district": {
+                    "type": "string",
+                    "description": "District (Landkreis) today"
+                  },
+                  "historical_names": {
+                    "type": "string",
+                    "description": "Names at the time, with years"
+                  },
+                  "historical_district": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "historical_state": {
+                    "type": "string"
+                  },
+                  "country": {
+                    "type": "string"
+                  },
+                  "gov_id": {
+                    "type": "string"
+                  },
+                  "lat": {
+                    "type": "number"
+                  },
+                  "lon": {
+                    "type": "number"
+                  },
+                  "as_written": {
+                    "type": "string",
+                    "description": "The place as the record writes it (kept on the relation)"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              },
+              "parish": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "denomination": {
+                    "type": "string"
+                  },
+                  "records": {
+                    "type": "string",
+                    "description": "Where the registers are kept, which years"
+                  },
+                  "place": {
+                    "type": "object",
+                    "description": "A place by today's name with its district; or \"@slug\" of an existing place.",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "description": "Today's name"
+                      },
+                      "district": {
+                        "type": "string",
+                        "description": "District (Landkreis) today"
+                      },
+                      "historical_names": {
+                        "type": "string",
+                        "description": "Names at the time, with years"
+                      },
+                      "historical_district": {
+                        "type": "string"
+                      },
+                      "state": {
+                        "type": "string"
+                      },
+                      "historical_state": {
+                        "type": "string"
+                      },
+                      "country": {
+                        "type": "string"
+                      },
+                      "gov_id": {
+                        "type": "string"
+                      },
+                      "lat": {
+                        "type": "number"
+                      },
+                      "lon": {
+                        "type": "number"
+                      },
+                      "as_written": {
+                        "type": "string",
+                        "description": "The place as the record writes it (kept on the relation)"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ]
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          },
+          "burial": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string",
+                "description": "1850-03-12, 1850-03, 1850, about 1850, before 1900, between 1850 and 1855 (German and GEDCOM forms are understood)"
+              },
+              "place": {
+                "type": "object",
+                "description": "A place by today's name with its district; or \"@slug\" of an existing place.",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Today's name"
+                  },
+                  "district": {
+                    "type": "string",
+                    "description": "District (Landkreis) today"
+                  },
+                  "historical_names": {
+                    "type": "string",
+                    "description": "Names at the time, with years"
+                  },
+                  "historical_district": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "historical_state": {
+                    "type": "string"
+                  },
+                  "country": {
+                    "type": "string"
+                  },
+                  "gov_id": {
+                    "type": "string"
+                  },
+                  "lat": {
+                    "type": "number"
+                  },
+                  "lon": {
+                    "type": "number"
+                  },
+                  "as_written": {
+                    "type": "string",
+                    "description": "The place as the record writes it (kept on the relation)"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              },
+              "parish": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "denomination": {
+                    "type": "string"
+                  },
+                  "records": {
+                    "type": "string",
+                    "description": "Where the registers are kept, which years"
+                  },
+                  "place": {
+                    "type": "object",
+                    "description": "A place by today's name with its district; or \"@slug\" of an existing place.",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "description": "Today's name"
+                      },
+                      "district": {
+                        "type": "string",
+                        "description": "District (Landkreis) today"
+                      },
+                      "historical_names": {
+                        "type": "string",
+                        "description": "Names at the time, with years"
+                      },
+                      "historical_district": {
+                        "type": "string"
+                      },
+                      "state": {
+                        "type": "string"
+                      },
+                      "historical_state": {
+                        "type": "string"
+                      },
+                      "country": {
+                        "type": "string"
+                      },
+                      "gov_id": {
+                        "type": "string"
+                      },
+                      "lat": {
+                        "type": "number"
+                      },
+                      "lon": {
+                        "type": "number"
+                      },
+                      "as_written": {
+                        "type": "string",
+                        "description": "The place as the record writes it (kept on the relation)"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ]
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          },
+          "godparents": {
+            "type": "string"
+          },
+          "denomination": {
+            "type": "string"
+          },
+          "occupation": {
+            "type": "string"
+          },
+          "cause_of_death": {
+            "type": "string"
+          },
+          "grave": {
+            "type": "string"
+          },
+          "living": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "yes",
+              "no"
+            ]
+          },
+          "notes": {
+            "type": "string"
+          },
+          "parish": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "denomination": {
+                "type": "string"
+              },
+              "records": {
+                "type": "string",
+                "description": "Where the registers are kept, which years"
+              },
+              "place": {
+                "type": "object",
+                "description": "A place by today's name with its district; or \"@slug\" of an existing place.",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Today's name"
+                  },
+                  "district": {
+                    "type": "string",
+                    "description": "District (Landkreis) today"
+                  },
+                  "historical_names": {
+                    "type": "string",
+                    "description": "Names at the time, with years"
+                  },
+                  "historical_district": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "historical_state": {
+                    "type": "string"
+                  },
+                  "country": {
+                    "type": "string"
+                  },
+                  "gov_id": {
+                    "type": "string"
+                  },
+                  "lat": {
+                    "type": "number"
+                  },
+                  "lon": {
+                    "type": "number"
+                  },
+                  "as_written": {
+                    "type": "string",
+                    "description": "The place as the record writes it (kept on the relation)"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            },
+            "required": [
+              "name"
+            ]
+          },
+          "residences": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "place": {
+                  "type": "object",
+                  "description": "A place by today's name with its district; or \"@slug\" of an existing place.",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "Today's name"
+                    },
+                    "district": {
+                      "type": "string",
+                      "description": "District (Landkreis) today"
+                    },
+                    "historical_names": {
+                      "type": "string",
+                      "description": "Names at the time, with years"
+                    },
+                    "historical_district": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "historical_state": {
+                      "type": "string"
+                    },
+                    "country": {
+                      "type": "string"
+                    },
+                    "gov_id": {
+                      "type": "string"
+                    },
+                    "lat": {
+                      "type": "number"
+                    },
+                    "lon": {
+                      "type": "number"
+                    },
+                    "as_written": {
+                      "type": "string",
+                      "description": "The place as the record writes it (kept on the relation)"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                },
+                "from": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "description": "ref of a source in sources, a source's slug, or a title"
+                },
+                "facts": {
+                  "type": "string",
+                  "description": "Comma list: name, birth, baptism, parents, occupation, residence, marriage, death, burial"
+                },
+                "page": {
+                  "type": "string"
+                },
+                "certainty": {
+                  "type": "string",
+                  "enum": [
+                    "certain",
+                    "probable",
+                    "uncertain"
+                  ]
+                },
+                "note": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "source"
+              ]
+            },
+            "description": "Sources of this person's facts"
+          },
+          "overwrite": {
+            "type": "boolean",
+            "description": "Replace values that differ (default: only fill empty fields and report differences)"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Fields the project added to the kind relative (get_data_model)"
+          }
+        }
+      }
+    },
+    "parents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "child": {
+            "type": "string"
+          },
+          "parent": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "biological",
+              "adopted",
+              "foster",
+              "step"
+            ]
+          }
+        },
+        "required": [
+          "child",
+          "parent"
+        ]
+      },
+      "description": "child and parent: refs of people in this call or @slugs"
+    },
+    "partners": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "a": {
+            "type": "string"
+          },
+          "b": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "marriage",
+              "partnership",
+              "engagement"
+            ]
+          },
+          "wedding_date": {
+            "type": "string"
+          },
+          "wedding_place": {
+            "type": "object",
+            "description": "A place by today's name with its district; or \"@slug\" of an existing place.",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Today's name"
+              },
+              "district": {
+                "type": "string",
+                "description": "District (Landkreis) today"
+              },
+              "historical_names": {
+                "type": "string",
+                "description": "Names at the time, with years"
+              },
+              "historical_district": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "historical_state": {
+                "type": "string"
+              },
+              "country": {
+                "type": "string"
+              },
+              "gov_id": {
+                "type": "string"
+              },
+              "lat": {
+                "type": "number"
+              },
+              "lon": {
+                "type": "number"
+              },
+              "as_written": {
+                "type": "string",
+                "description": "The place as the record writes it (kept on the relation)"
+              }
+            },
+            "required": [
+              "name"
+            ]
+          },
+          "wedding_parish": {
+            "type": "string"
+          },
+          "divorce_date": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    "siblings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "a": {
+            "type": "string"
+          },
+          "b": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "a",
+          "b"
+        ]
+      },
+      "description": "Only when the parents are unknown; shared parents make siblings anyway"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "source_type": {
+            "type": "string",
+            "enum": [
+              "church_book",
+              "civil_record",
+              "certificate",
+              "family_book",
+              "ahnenpass",
+              "gravestone",
+              "letter",
+              "photo",
+              "oral",
+              "website",
+              "gedcom",
+              "other"
+            ]
+          },
+          "repository": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      }
+    }
+  }
+}

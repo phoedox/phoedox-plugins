@@ -1,0 +1,218 @@
+{
+  "id": "com.phoedox.genealogy",
+  "name": "Family tree",
+  "icon": "git-fork",
+  "category": "records",
+  "screenshots": [
+    { "file": "screenshots/tree.webp", "caption": "Ancestors of a person in a family tree block" },
+    { "file": "screenshots/person.webp", "caption": "A relative's page with family, places and sources" }
+  ],
+  "version": "0.1.0",
+  "hostApi": "1",
+  "description": "A family tree in the knowledge graph. Kinds relative (names with birth name and call name, sex, birth, baptism with godparents, denomination, occupations, death with cause, burial and grave), place (today's name and district, names and district at the time), parish (with where its registers are) and source (church book, certificate, Ahnenpass …, scans attached), with relations for parents, partners (wedding date and place), siblings, places of each event, parishes and the sources of each fact; projects add own fields. A ```familytree block draws ancestors or descendants. AI clients fill the tree from questions, uploaded documents, GEDCOM files and their own research: genealogy.guide, genealogy.gaps (missing facts, conflicts, facts without a source, duplicates, hints where to look), genealogy.add_family, genealogy.import_gedcom and genealogy.export_gedcom. Living people stay private: publications, shared pages and exports show them as \"living person\" (a project setting).",
+  "engines": {
+    "phoedox": ">=0.1.0 <2.0.0"
+  },
+  "backend": {
+    "wasm": "backend.wasm",
+    "memoryMb": 128
+  },
+  "frontend": {
+    "module": "frontend/index.js"
+  },
+  "contributes": {
+    "kinds": [
+      {
+        "id": "relative",
+        "schema": "schemas/relative.json",
+        "icon": "user-round"
+      },
+      {
+        "id": "place",
+        "schema": "schemas/place.json",
+        "icon": "map-pin"
+      },
+      {
+        "id": "parish",
+        "schema": "schemas/parish.json",
+        "icon": "church"
+      },
+      {
+        "id": "source",
+        "schema": "schemas/source.json",
+        "icon": "scroll-text"
+      }
+    ],
+    "relations": [
+      {
+        "id": "child_of",
+        "from": [
+          "relative"
+        ],
+        "to": [
+          "relative"
+        ]
+      },
+      {
+        "id": "partner_of",
+        "from": [
+          "relative"
+        ],
+        "to": [
+          "relative"
+        ]
+      },
+      {
+        "id": "sibling_of",
+        "from": [
+          "relative"
+        ],
+        "to": [
+          "relative"
+        ]
+      },
+      {
+        "id": "born_in",
+        "from": [
+          "relative"
+        ],
+        "to": [
+          "place"
+        ]
+      },
+      {
+        "id": "baptized_in",
+        "from": [
+          "relative"
+        ],
+        "to": [
+          "place",
+          "parish"
+        ]
+      },
+      {
+        "id": "died_in",
+        "from": [
+          "relative"
+        ],
+        "to": [
+          "place"
+        ]
+      },
+      {
+        "id": "buried_in",
+        "from": [
+          "relative"
+        ],
+        "to": [
+          "place"
+        ]
+      },
+      {
+        "id": "lived_in",
+        "from": [
+          "relative"
+        ],
+        "to": [
+          "place"
+        ]
+      },
+      {
+        "id": "parishioner_of",
+        "from": [
+          "relative"
+        ],
+        "to": [
+          "parish"
+        ]
+      },
+      {
+        "id": "parish_in",
+        "from": [
+          "parish"
+        ],
+        "to": [
+          "place"
+        ]
+      },
+      {
+        "id": "documented_by",
+        "from": [
+          "relative"
+        ],
+        "to": [
+          "source"
+        ]
+      }
+    ],
+    "mcpTools": [
+      {
+        "name": "genealogy.guide",
+        "description": "How the family tree is kept: kinds, relations, date forms, the order of work (ask, documents, research, write) and what to take care of. Read it before filling a family tree.",
+        "input": "schemas/empty.json"
+      },
+      {
+        "name": "genealogy.gaps",
+        "description": "What is missing in the family tree: unknown parents, dates, places, parishes, marriages, facts without a source, contradictions (dates that cannot all be right) and possible duplicates, the closest relatives of a person first, each with a hint where to look or what to ask.",
+        "input": "schemas/gaps-input.json",
+        "timeoutSec": 30
+      },
+      {
+        "name": "genealogy.person",
+        "description": "Everything known about a relative: names, events with places and parishes, family (parents, partners with weddings, children, siblings), sources and what is still open.",
+        "input": "schemas/person-input.json"
+      },
+      {
+        "name": "genealogy.tree",
+        "description": "Ancestors or descendants of a relative as an indented outline with dates and places.",
+        "input": "schemas/tree-input.json"
+      },
+      {
+        "name": "genealogy.chart",
+        "description": "The laid-out family tree chart of a relative as boxes and lines (for the web app's block).",
+        "input": "schemas/tree-input.json"
+      },
+      {
+        "name": "genealogy.add_family",
+        "description": "Add or complete relatives in one call: people with their events (date, place by today's name with district, parish), parents, partners with wedding, siblings and the sources of each fact. Existing people are found by slug or by name and birth year; empty fields are filled, more exact dates replace approximate ones, differing values are kept and reported (overwrite: true replaces them). Places, parishes and sources are found by name or created.",
+        "input": "schemas/add-input.json",
+        "timeoutSec": 60
+      },
+      {
+        "name": "genealogy.import_gedcom",
+        "description": "Import a GEDCOM file (5.5.1 or 7, from Ancestry, MyHeritage, Gramps …): people, families, places and sources; people already in the tree are completed, not doubled. dry_run counts first.",
+        "input": "schemas/import-input.json",
+        "timeoutSec": 60
+      },
+      {
+        "name": "genealogy.export_gedcom",
+        "description": "The family tree as a GEDCOM 5.5.1 file (text). Living people follow the project's setting (default: \"Living\" without data).",
+        "input": "schemas/export-input.json",
+        "timeoutSec": 30
+      }
+    ],
+    "blocks": [
+      {
+        "id": "familytree",
+        "label": "Family tree",
+        "icon": "git-fork",
+        "element": "phx-familytree",
+        "board": true,
+        "size": {
+          "w": 760,
+          "h": 420
+        },
+        "example": "@anna-mueller\nview: ancestors\ngenerations: 4"
+      }
+    ],
+    "settings": "schemas/settings.json"
+  },
+  "permissions": [
+    "graph:read",
+    "graph:write:relative,place,parish,source"
+  ],
+  "license": {
+    "noncommercial": "free",
+    "commercial": "free"
+  }
+}

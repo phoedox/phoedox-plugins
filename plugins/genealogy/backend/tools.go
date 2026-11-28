@@ -1,0 +1,340 @@
+package main
+
+import (
+	_ "embed"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/phoedox/phoedox-sdk/go/pdk"
+)
+
+//go:embed guide.md
+var guide string
+
+// Host is what the plugin needs from Phoedox (pdk in WASM, a fake in tests).
+type Host interface {
+	Subgraph() (pdk.Subgraph, error)
+	Settings() Options
+	Apply(*pdk.GraphOps) (pdk.ApplyResult, error)
+	Now() time.Time
+}
+
+func load(h Host) (*Family, error) {
+	g, err := h.Subgraph()
+	if err != nil {
+		return nil, err
+	}
+	return BuildFamily(g), nil
+}
+
+func lang(l string) string {
+	if strings.HasPrefix(strings.ToLower(l), "de") {
+		return "de"
+	}
+	return "en"
+}
+
+func find(f *Family, ref string) (*Person, error) {
+	if strings.TrimSpace(ref) == "" {
+		return nil, fmt.Errorf("person is required: the slug of a relative, e.g. @anna-mueller")
+	}
+	p := f.Find(ref)
+	if p == nil {
+		return nil, fmt.Errorf("no relative %q in this project (genealogy.gaps or list_entities kind relative lists them)", ref)
+	}
+	return p, nil
+}
+
+// RunTool answers the plugin's MCP tools.
+func RunTool(h Host, tc pdk.ToolCall) (any, error) {
+	opts := h.Settings().withDefaults()
+	now := h.Now().Year()
+	switch tc.Name {
+	case "genealogy.guide":
+		return guide, nil
+	case "genealogy.person":
+		in, err := decodeArgs[struct {
+			Person string `json:"person"`
+			Lang   string `json:"lang"`
+			Format string `json:"format"`
+		}](tc.Args)
+		if err != nil {
+			return nil, err
+		}
+		f, err := load(h)
+		if err != nil {
+			return nil, err
+		}
+		p, err := find(f, in.Person)
+		if err != nil {
+			return nil, err
+		}
+		if in.Format == "json" {
+			return Card(f, p, now, opts.LivingYears, lang(in.Lang)), nil
+		}
+		return Profile(f, p, now, opts.LivingYears, lang(in.Lang)), nil
+	case "genealogy.tree":
+		in, err := decodeArgs[struct {
+			Person      string `json:"person"`
+			View        string `json:"view"`
+			Generations int    `json:"generations"`
+			Lang        string `json:"lang"`
+		}](tc.Args)
+		if err != nil {
+			return nil, err
+		}
+		f, err := load(h)
+		if err != nil {
+			return nil, err
+		}
+		p, err := find(f, in.Person)
+		if err != nil {
+			return nil, err
+		}
+		view := "ancestors"
+		if strings.HasPrefix(in.View, "desc") || strings.HasPrefix(strings.ToLower(in.View), "nach") {
+			view = "descendants"
+		}
+		gens := in.Generations
+		if gens < 1 || gens > 12 {
+			gens = 5
+		}
+		return Outline(f, p, view, gens, lang(in.Lang)), nil
+	case "genealogy.chart":
+		in, err := decodeArgs[struct {
+			Person      string `json:"person"`
+			View        string `json:"view"`
+			Generations int    `json:"generations"`
+			Lang        string `json:"lang"`
+			Title       string `json:"title"`
+		}](tc.Args)
+		if err != nil {
+			return nil, err
+		}
+		f, err := load(h)
+		if err != nil {
+			return nil, err
+		}
+		s := Spec{Root: strings.TrimPrefix(in.Person, "@"), View: in.View, Generations: in.Generations, Title: in.Title}
+		if s.View != "descendants" {
+			s.View = "ancestors"
+		}
+		if s.Generations < 1 || s.Generations > 8 {
+			s.Generations = 4
+		}
+		return Layout(f, s, open(), lang(in.Lang)), nil
+	case "genealogy.gaps":
+		in, err := decodeArgs[struct {
+			Person string `json:"person"`
+			Limit  int    `json:"limit"`
+		}](tc.Args)
+		if err != nil {
+			return nil, err
+		}
+		f, err := load(h)
+		if err != nil {
+			return nil, err
+		}
+		var focus *Person
+		if in.Person != "" {
+			if focus, err = find(f, in.Person); err != nil {
+				return nil, err
+			}
+		}
+		gaps := Gaps(f, focus, now, opts.LivingYears)
+		limit := in.Limit
+		if limit <= 0 || limit > 300 {
+			limit = 60
+		}
+		total := len(gaps)
+		if len(gaps) > limit {
+			gaps = gaps[:limit]
+		}
+		return map[string]any{"people": len(f.People), "open": total, "shown": len(gaps), "gaps": gaps, "truncated": f.Truncated}, nil
+	case "genealogy.add_family":
+		in, err := decodeArgs[AddInput](tc.Args)
+		if err != nil {
+			return nil, err
+		}
+		if len(in.People) == 0 && len(in.Parents) == 0 && len(in.Partners) == 0 && len(in.Siblings) == 0 {
+			return nil, fmt.Errorf("nothing to add: give people, parents, partners or siblings")
+		}
+		f, err := load(h)
+		if err != nil {
+			return nil, err
+		}
+		return apply(PlanAdd(f, in), h.Apply)
+	case "genealogy.import_gedcom":
+		in, err := decodeArgs[struct {
+			GEDCOM string `json:"gedcom"`
+			Source string `json:"source_title"`
+			DryRun bool   `json:"dry_run"`
+		}](tc.Args)
+		if err != nil {
+			return nil, err
+		}
+		add, n, err := ImportGEDCOM(in.GEDCOM, in.Source)
+		if err != nil {
+			return nil, err
+		}
+		f, err := load(h)
+		if err != nil {
+			return nil, err
+		}
+		plan := PlanAdd(f, add)
+		if in.DryRun {
+			return map[string]any{"people": n, "created": len(plan.Created), "updated": len(plan.Updated), "links": len(plan.Links), "kept": plan.Kept, "problems": plan.Problems}, nil
+		}
+		rep, err := apply(plan, h.Apply)
+		rep.Refs = nil
+		return rep, err
+	case "genealogy.export_gedcom":
+		in, err := decodeArgs[struct {
+			Person string `json:"person"`
+			Living string `json:"living"`
+		}](tc.Args)
+		if err != nil {
+			return nil, err
+		}
+		f, err := load(h)
+		if err != nil {
+			return nil, err
+		}
+		var root *Person
+		if in.Person != "" {
+			if root, err = find(f, in.Person); err != nil {
+				return nil, err
+			}
+		}
+		mode := opts.LivingExport
+		switch in.Living {
+		case "anonymous", "omit", "show":
+			mode = in.Living
+		}
+		return ExportGEDCOM(f, mode, now, opts.LivingYears, root), nil
+	}
+	return nil, fmt.Errorf("unknown tool %s", tc.Name)
+}
+
+// RenderBlock draws a ```familytree block.
+func RenderBlock(h Host, in pdk.BlockRender) (pdk.BlockResult, error) {
+	s, ps := ParseSpec(in.Source)
+	out := pdk.BlockResult{}
+	for _, p := range ps {
+		out.Problems = append(out.Problems, pdk.BlockProblem{Line: p.Line, Message: p.Message, Severity: "error"})
+	}
+	if len(ps) > 0 {
+		return out, nil
+	}
+	f, err := load(h)
+	if err != nil {
+		return out, err
+	}
+	opts := h.Settings().withDefaults()
+	pv := open()
+	if in.Public {
+		pv = Privacy{f: f, now: h.Now().Year(), years: opts.LivingYears, Mode: opts.LivingPublic}
+	}
+	ch := Layout(f, s, pv, lang(in.Locale))
+	if ch.Missing != "" {
+		out.Problems = append(out.Problems, pdk.BlockProblem{Line: 1, Message: "no relative @" + ch.Missing + " in this project", Severity: "error"})
+		return out, nil
+	}
+	out.SVG = SVG(ch, lang(in.Locale))
+	return out, nil
+}
+
+// CardData is a person for the entry view (genealogy.person, format json).
+type CardData struct {
+	Slug     string     `json:"slug"`
+	Name     string     `json:"name"`
+	Life     string     `json:"life,omitempty"`
+	Living   bool       `json:"living"`
+	Events   []CardItem `json:"events"`
+	Parents  []CardItem `json:"parents"`
+	Partners []CardItem `json:"partners"`
+	Children []CardItem `json:"children"`
+	Siblings []CardItem `json:"siblings"`
+	Sources  []CardItem `json:"sources"`
+	Gaps     []Gap      `json:"gaps"`
+}
+
+// CardItem is a line with an optional link to an entry.
+type CardItem struct {
+	Label string `json:"label,omitempty"`
+	Text  string `json:"text"`
+	Slug  string `json:"slug,omitempty"`
+	Note  string `json:"note,omitempty"`
+}
+
+// Card collects a person's facts and relatives for the entry view.
+func Card(f *Family, p *Person, now, years int, lg string) CardData {
+	c := CardData{Slug: p.Slug, Name: p.DisplayName(lg), Life: p.Life(), Living: f.Living(p, now, years), Events: []CardItem{}, Parents: []CardItem{}, Partners: []CardItem{}, Children: []CardItem{}, Siblings: []CardItem{}, Sources: []CardItem{}}
+	ev := func(key string, d Date, rel, extra string) {
+		text := d.Format(lg)
+		item := CardItem{Label: key}
+		if pl := p.PlaceOf(rel); pl != nil {
+			item.Slug = pl.Place.Slug
+			item.Note = PlaceName(pl.Place, lg)
+		}
+		if extra != "" {
+			text = strings.TrimSpace(text + " · " + extra)
+		}
+		if text == "" && item.Note == "" {
+			return
+		}
+		item.Text = text
+		c.Events = append(c.Events, item)
+	}
+	ev("birth", p.Birth, relBorn, "")
+	ev("baptism", p.Baptism, relBaptized, attr(p.Entity, "godparents"))
+	for _, pa := range p.Parishes {
+		c.Events = append(c.Events, CardItem{Label: "parish", Text: pa.Name, Slug: pa.Slug, Note: attr(pa.Entity, "denomination")})
+	}
+	if o := attr(p.Entity, "occupation"); o != "" {
+		c.Events = append(c.Events, CardItem{Label: "occupation", Text: o})
+	}
+	for _, pl := range p.Places {
+		if pl.Rel == relLived {
+			c.Events = append(c.Events, CardItem{Label: "residence", Text: strings.Trim(edgeAttr(pl.Attrs, "from")+"–"+edgeAttr(pl.Attrs, "to"), "–"), Slug: pl.Place.Slug, Note: PlaceName(pl.Place, lg)})
+		}
+	}
+	ev("death", p.Death, relDied, attr(p.Entity, "cause_of_death"))
+	ev("burial", p.Burial, relBuried, attr(p.Entity, "grave"))
+	person := func(q *Person, label string) CardItem {
+		return CardItem{Label: label, Text: q.DisplayName(lg), Slug: q.Slug, Note: q.Life()}
+	}
+	for _, q := range parentsOrdered(p) {
+		c.Parents = append(c.Parents, person(q, attr(q.Entity, "sex")))
+	}
+	for _, pa := range p.Partners {
+		it := person(pa.With, edgeAttr(pa.Attrs, "type"))
+		if w := edgeAttr(pa.Attrs, "wedding_date"); w != "" {
+			it.Note = strings.TrimSpace(it.Note + " · ⚭ " + ParseDate(w).Format(lg))
+		}
+		c.Partners = append(c.Partners, it)
+	}
+	for _, q := range p.Children {
+		c.Children = append(c.Children, person(q, ""))
+	}
+	for _, q := range f.Siblings(p) {
+		label := ""
+		if HalfSibling(p, q) {
+			label = "half"
+		}
+		c.Siblings = append(c.Siblings, person(q, label))
+	}
+	for _, s := range p.Sources {
+		c.Sources = append(c.Sources, CardItem{Label: edgeAttr(s.Attrs, "certainty"), Text: s.Source.Name, Slug: s.Source.Slug, Note: strings.Trim(strings.Join(factWords(splitFacts(edgeAttr(s.Attrs, "facts")), lg == "de"), ", ")+" · "+edgeAttr(s.Attrs, "page"), " ·")})
+	}
+	c.Gaps = Gaps(&Family{People: []*Person{p}, BySlug: f.BySlug}, nil, now, years, lg)
+	if c.Gaps == nil {
+		c.Gaps = []Gap{}
+	}
+	return c
+}
+
+func splitFacts(s string) []string {
+	return strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return r == ',' || r == ';' || r == ' ' })
+}

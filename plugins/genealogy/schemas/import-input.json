@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "properties": {
+    "gedcom": {
+      "type": "string",
+      "description": "The content of a GEDCOM 5.5.1 or 7 file"
+    },
+    "source_title": {
+      "type": "string",
+      "description": "Title of the file as a source"
+    },
+    "dry_run": {
+      "type": "boolean",
+      "description": "Only count what would change"
+    }
+  },
+  "required": [
+    "gedcom"
+  ]
+}

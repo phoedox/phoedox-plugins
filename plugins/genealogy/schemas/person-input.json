@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "properties": {
+    "person": {
+      "type": "string",
+      "description": "Slug of the relative"
+    },
+    "lang": {
+      "type": "string",
+      "description": "de or en (dates and words)"
+    },
+    "format": {
+      "type": "string",
+      "enum": [
+        "markdown",
+        "json"
+      ]
+    }
+  },
+  "required": [
+    "person"
+  ]
+}

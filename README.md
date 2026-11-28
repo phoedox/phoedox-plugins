@@ -49,6 +49,7 @@ plugins/ups/
 | [`gdpr`](plugins/gdpr/README.md) | Record of processing activities (Art. 30 GDPR) as graph data; MCP `gdpr.register`, `gdpr.gaps` |
 | [`isms`](plugins/isms/README.md) | ISO 27001 / BSI IT-Grundschutz controls without catalogue texts; MCP `isms.coverage`, `isms.soa` |
 | [`labels`](plugins/labels/README.md) | Printable labels with QR code for Brother QL and Dymo (frontend only) |
+| [`genealogy`](plugins/genealogy/README.md) | Family tree: relatives, places then and now, parishes, sources; ```familytree block; GEDCOM import/export; MCP `genealogy.gaps`, `genealogy.add_family` … |
 | [`gantt`](plugins/gantt/README.md) | ```gantt block: schedules with sections, milestones, progress, dependencies and a board's due cards |
 | [`matrix`](plugins/matrix/README.md) | ```matrix block: weighted decision matrix, other weights, "make it an open decision" |
 | [`calc`](plugins/calc/README.md) | ```calc block: calculator with inputs, formulas and entry attributes |

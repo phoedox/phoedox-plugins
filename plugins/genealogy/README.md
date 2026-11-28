@@ -1,0 +1,94 @@
+<img src="../../docs/branding/tiles/genealogy.svg" width="64" height="64" alt="" align="right">
+
+# Family tree
+
+`com.phoedox.genealogy` · version 0.1.0
+
+A family tree in the project's knowledge graph, with help for AI clients to fill it from
+questions, uploaded documents, GEDCOM files and their own research.
+
+![Ancestors of a person in a family tree block](screenshots/tree.webp)
+
+![A relative's page with family, places and sources](screenshots/person.webp)
+
+## What it adds
+
+- **Kinds** (labels in English and German; projects add own fields under *Kinds & fields*):
+  - `relative` – given names, call name, surname, birth name, other names and spellings,
+    sex, birth, baptism with godparents, denomination, occupations, death with cause,
+    burial, grave, living, notes. Dates may be exact or approximate (`about 1850`,
+    `before 1900`, `between 1850 and 1855`; German and GEDCOM forms are understood).
+  - `place` – today's name and district, the names, district and state **at the time**,
+    country, coordinates, GOV id.
+  - `parish` – denomination, deanery or diocese, where its registers are kept today.
+  - `source` – church book, civil record, certificate, family book, Ahnenpass, gravestone,
+    letter, photo, oral, website, GEDCOM; scans are files attached to the entry.
+- **Relations**: `child_of`, `partner_of` (wedding date, place and parish, divorce),
+  `sibling_of` (only when the parents are unknown), `born_in`, `baptized_in`, `died_in`,
+  `buried_in`, `lived_in` (with the spelling of the record), `parishioner_of`, `parish_in`
+  and `documented_by` (which facts, page, certainty).
+- **Block** ```` ```familytree ```` for pages and whiteboards: ancestors or descendants of
+  a person. In the web app readers switch the view and the number of generations, click a
+  person to see their tree and open the entry.
+- **Entry view** for relatives: life events with places and parish, parents, partners,
+  children, siblings (half siblings marked), sources and what is still open.
+- **Commands**: import and export a GEDCOM file (command palette).
+- **Settings** per project: how living people appear outside the project (publications,
+  shared pages, guests) and in GEDCOM exports – as "living person" without data (default),
+  left out, or shown – and after how many years without a death date someone counts as
+  deceased (110).
+
+## Example
+
+`````markdown
+```familytree
+@lena-mueller-1985
+view: ancestors
+generations: 4
+title: Lena's ancestors
+```
+`````
+
+`view: descendants` draws the children and grandchildren with their partners. German keys
+work too (`ansicht: nachkommen`, `generationen: 3`, `titel: …`).
+
+## AI clients
+
+| Tool | What it does |
+| --- | --- |
+| `genealogy.guide` | How the tree is kept and the order of work: ask, read documents, research, write |
+| `genealogy.gaps` | Missing parents, dates, places, parishes, weddings; facts without a source; contradictions; possible duplicates – closest relatives first, each with a hint where to look |
+| `genealogy.person` | Everything about one relative (Markdown, or JSON for the entry view) |
+| `genealogy.tree` | Ancestors or descendants as an outline |
+| `genealogy.chart` | The laid-out chart (boxes and lines) for the web app |
+| `genealogy.add_family` | Add or complete people, parents, partners, siblings and sources in one call; finds existing people, fills empty fields, replaces approximate dates with exact ones that fit, reports differences |
+| `genealogy.import_gedcom` | Import a GEDCOM 5.5.1 or 7 file; people already in the tree are completed, not doubled (`dry_run` counts first) |
+| `genealogy.export_gedcom` | The tree as GEDCOM 5.5.1, living people following the setting |
+
+Online research is done by the AI client with its own web tools (GOV for places, Matricula,
+Archion, FamilySearch, local family books). The guide asks it to record what it finds as a
+source with a certainty and never to search for living people.
+
+## Setup
+
+1. A system administrator installs the plugin under **Administration → Plugins** (from the store, or the `.phxp` package).
+2. A project owner enables it under **Project settings → Plugins** and may change the settings there.
+
+## Permissions
+
+- `graph:read` – reads the family to draw it and to answer the tools.
+- `graph:write:relative,place,parish,source` – writes only its own kinds, when a person or an AI client adds family members or imports a GEDCOM file. In projects that review AI changes, AI writes become suggestions.
+
+No network access, no secrets.
+
+## Development
+
+```bash
+go test ./plugins/genealogy/...
+```
+
+```bash
+scripts/pack.sh genealogy
+```
+
+The package lands in `dist/com.phoedox.genealogy-0.1.0.phxp`. See the repository README for the layout of a plugin.

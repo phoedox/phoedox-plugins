@@ -27,7 +27,7 @@ const P = [
   ["aws", "AWS EC2", "cloud", "cloud"], ["azure", "Azure", "cloud", "cloud-cog", "cloud"], ["m365", "Microsoft 365", "cloud", "layout-grid", "mail"], ["gworkspace", "Google Workspace", "cloud", "at-sign", "mail"],
   ["checkmk", "Checkmk", "monitoring", "circle-check-big", "activity"], ["zabbix", "Zabbix", "monitoring", "activity"], ["grafana", "Grafana", "monitoring", "chart-line"], ["uptimekuma", "Uptime Kuma", "monitoring", "heart-pulse"],
   ["github", "GitHub", "development", "git-pull-request"], ["gitlab", "GitLab", "development", "git-merge"],
-  ["gdpr", "GDPR records", "records", "scroll-text"], ["isms", "ISMS controls", "records", "shield-check"], ["paperless", "Paperless-ngx", "records", "file-text"], ["labels", "Labels", "records", "qr-code"],
+  ["gdpr", "GDPR records", "records", "scroll-text"], ["isms", "ISMS controls", "records", "shield-check"], ["paperless", "Paperless-ngx", "records", "file-text"], ["labels", "Labels", "records", "qr-code"], ["genealogy", "Family tree", "records", "git-fork"],
   ["gantt", "Schedule", "blocks", "chart-gantt"], ["calc", "Calculator", "blocks", "calculator"], ["matrix", "Decision matrix", "blocks", "grid-3x3"],
   ["poll", "Poll", "blocks", "vote"], ["quiz", "Quiz", "blocks", "graduation-cap"], ["mindmap", "Mind map", "blocks", "brain-circuit", "network"],
 ];
