@@ -1,0 +1,180 @@
+{
+  "setup": [
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "router",
+        "slug": "router",
+        "name": "Router",
+        "attrs": {
+          "state": "online"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "switch",
+        "slug": "switch-office",
+        "name": "Switch office",
+        "attrs": {
+          "state": "online"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "switch",
+        "slug": "switch-basement",
+        "name": "Switch basement",
+        "attrs": {
+          "state": "online"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "access_point",
+        "slug": "ap-living-room",
+        "name": "Access point living room",
+        "attrs": {
+          "state": "online"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "server",
+        "slug": "nas",
+        "name": "NAS",
+        "attrs": {
+          "state": "online"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "device",
+        "slug": "printer",
+        "name": "Printer",
+        "attrs": {
+          "state": "offline"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "device",
+        "slug": "desk-pc",
+        "name": "Desk PC",
+        "attrs": {}
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "device",
+        "slug": "tv",
+        "name": "TV",
+        "attrs": {
+          "state": "online"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/edges",
+      "body": {
+        "from": "switch-office",
+        "rel": "wired_to",
+        "to": "router"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/edges",
+      "body": {
+        "from": "switch-basement",
+        "rel": "wired_to",
+        "to": "router"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/edges",
+      "body": {
+        "from": "ap-living-room",
+        "rel": "wired_to",
+        "to": "router"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/edges",
+      "body": {
+        "from": "printer",
+        "rel": "wired_to",
+        "to": "switch-office"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/edges",
+      "body": {
+        "from": "desk-pc",
+        "rel": "wired_to",
+        "to": "switch-office"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/edges",
+      "body": {
+        "from": "nas",
+        "rel": "wired_to",
+        "to": "switch-basement"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/edges",
+      "body": {
+        "from": "tv",
+        "rel": "wired_to",
+        "to": "switch-basement"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/documents",
+      "body": {
+        "type": "markdown",
+        "slug": "home-network",
+        "title": "Home network",
+        "category": "Network",
+        "markdown": "Everything wired to the router, as the knowledge graph knows it.\n\n```tree\ntitle: Home network\nroot: @router\nrelation: wired_to\ndirection: in\n```"
+      }
+    }
+  ],
+  "shots": [
+    {
+      "name": "tree",
+      "path": "/p/${project}/d/home-network",
+      "caption": "Devices wired to the router as a tree, each with its live status",
+      "wait": 2500
+    }
+  ]
+}

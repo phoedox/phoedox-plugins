@@ -1,0 +1,33 @@
+{
+  "id": "com.phoedox.tree",
+  "name": "Tree",
+  "icon": "list-tree",
+  "category": "blocks",
+  "screenshots": [
+    { "file": "screenshots/tree.webp", "caption": "Devices wired to the router as a tree, each with its live status" }
+  ],
+  "version": "1.0.0",
+  "hostApi": "1",
+  "description": "A ```tree block for pages and whiteboards: an entry and everything linked to it by one relation, laid out top-down – switches and devices wired to the router, people reporting to their lead, or any hierarchy (direction in or out, depth 1–8). Each box shows the entry's live status and opens it. Always current; publications and shared pages leave the entries out. AI clients read a tree with tree.layout.",
+  "engines": { "phoedox": ">=0.1.0 <2.0.0" },
+  "backend": { "wasm": "backend.wasm", "memoryMb": 32 },
+  "frontend": { "module": "frontend/index.js" },
+  "contributes": {
+    "blocks": [{
+      "id": "tree",
+      "label": "Tree",
+      "icon": "list-tree",
+      "element": "phx-tree",
+      "board": true,
+      "live": true,
+      "size": { "w": 640, "h": 360 },
+      "example": "root: @router\nrelation: wired_to\ndirection: in\ndepth: 4"
+    }],
+    "mcpTools": [{
+      "name": "tree.layout",
+      "description": "A tree of entries from the knowledge graph: from a root entry along one relation (all relations when empty), direction in (entries whose relation points to the root, e.g. devices wired_to a router) or out, up to depth 8, with each entry's live status and the laid-out boxes.",
+      "input": "schemas/layout-input.json"
+    }]
+  },
+  "permissions": ["graph:read"]
+}

@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "properties": {
+    "source": { "type": "string", "description": "The source of a ```tree block (instead of the fields below)" },
+    "root": { "type": "string", "description": "The root entry, e.g. router" },
+    "relation": { "type": "string", "description": "The relation to follow, e.g. wired_to; empty follows every relation" },
+    "direction": { "type": "string", "enum": ["in", "out"], "description": "in (default): entries whose relation points to the root; out: follow the relation from the root" },
+    "depth": { "type": "integer", "minimum": 1, "maximum": 8 }
+  }
+}
