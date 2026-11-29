@@ -1,0 +1,202 @@
+{
+  "setup": [
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "rack",
+        "slug": "rack-basement",
+        "name": "Rack basement",
+        "attrs": {
+          "height_units": 16
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "switch",
+        "slug": "core-switch",
+        "name": "Core switch",
+        "attrs": {
+          "state": "online"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "device",
+        "slug": "patch-panel",
+        "name": "Patch panel",
+        "attrs": {}
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "server",
+        "slug": "nas",
+        "name": "NAS (8 TB)",
+        "attrs": {
+          "state": "online"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "server",
+        "slug": "proxmox-1",
+        "name": "Proxmox host 1",
+        "attrs": {
+          "state": "online"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "server",
+        "slug": "proxmox-2",
+        "name": "Proxmox host 2",
+        "attrs": {
+          "state": "offline"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "device",
+        "slug": "ups-basement",
+        "name": "UPS 1500 VA",
+        "attrs": {
+          "state": "online"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "device",
+        "slug": "pi-hole",
+        "name": "Raspberry Pi (Pi-hole)",
+        "attrs": {}
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/edges",
+      "body": {
+        "from": "patch-panel",
+        "rel": "mounted_in",
+        "to": "rack-basement",
+        "attrs": {
+          "u": 16,
+          "height": 1
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/edges",
+      "body": {
+        "from": "core-switch",
+        "rel": "mounted_in",
+        "to": "rack-basement",
+        "attrs": {
+          "u": 15,
+          "height": 1
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/edges",
+      "body": {
+        "from": "proxmox-1",
+        "rel": "mounted_in",
+        "to": "rack-basement",
+        "attrs": {
+          "u": 11,
+          "height": 2
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/edges",
+      "body": {
+        "from": "proxmox-2",
+        "rel": "mounted_in",
+        "to": "rack-basement",
+        "attrs": {
+          "u": 9,
+          "height": 2
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/edges",
+      "body": {
+        "from": "nas",
+        "rel": "mounted_in",
+        "to": "rack-basement",
+        "attrs": {
+          "u": 5,
+          "height": 2
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/edges",
+      "body": {
+        "from": "ups-basement",
+        "rel": "mounted_in",
+        "to": "rack-basement",
+        "attrs": {
+          "u": 1,
+          "height": 2
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/edges",
+      "body": {
+        "from": "pi-hole",
+        "rel": "mounted_in",
+        "to": "rack-basement"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/documents",
+      "body": {
+        "type": "markdown",
+        "slug": "rack-basement-page",
+        "title": "Rack in the basement",
+        "category": "Homelab",
+        "markdown": "What is mounted where in the basement rack. Proxmox host 2 is waiting for a new power supply.\n\n```rack\n@rack-basement\n```"
+      }
+    }
+  ],
+  "shots": [
+    {
+      "name": "rack",
+      "path": "/p/${project}/d/rack-basement-page",
+      "caption": "A rack with its devices by height unit, each with its live status",
+      "wait": 2500
+    }
+  ]
+}

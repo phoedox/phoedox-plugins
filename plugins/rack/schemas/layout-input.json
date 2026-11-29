@@ -1,0 +1,7 @@
+{
+  "type": "object",
+  "properties": {
+    "rack": { "type": "string", "description": "The rack's entry, e.g. rack-basement" },
+    "source": { "type": "string", "description": "The source of a ```rack block (instead of rack)" }
+  }
+}

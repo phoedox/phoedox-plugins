@@ -14,3 +14,5 @@ github.com/phoedox/phoedox-sdk/go v0.0.0-20261129164818-140f8255a0b3 h1:2e4RYTu+
 github.com/phoedox/phoedox-sdk/go v0.0.0-20261129164818-140f8255a0b3/go.mod h1:gnOW9yialI6MSk/Qtgq0mW+1xtYcA9EdClDMrIAn72c=
 github.com/phoedox/phoedox-sdk/go v0.0.0-20261129165051-4a74f186496c h1:fto/C6PBiirayknUW1VLHCAj7aO/RLH72X7tdOuqw9o=
 github.com/phoedox/phoedox-sdk/go v0.0.0-20261129165051-4a74f186496c/go.mod h1:gnOW9yialI6MSk/Qtgq0mW+1xtYcA9EdClDMrIAn72c=
+github.com/phoedox/phoedox-sdk/go v0.0.0-20261129181446-ed8e83a63b43 h1:eMxxo/rMdQ39n18KMidwR6WvelFfPWFysTRlIussig8=
+github.com/phoedox/phoedox-sdk/go v0.0.0-20261129181446-ed8e83a63b43/go.mod h1:gnOW9yialI6MSk/Qtgq0mW+1xtYcA9EdClDMrIAn72c=

@@ -30,6 +30,7 @@ const P = [
   ["gdpr", "GDPR records", "records", "scroll-text"], ["isms", "ISMS controls", "records", "shield-check"], ["paperless", "Paperless-ngx", "records", "file-text"], ["labels", "Labels", "records", "qr-code"], ["genealogy", "Family tree", "records", "git-fork"],
   ["gantt", "Schedule", "blocks", "chart-gantt"], ["calc", "Calculator", "blocks", "calculator"], ["matrix", "Decision matrix", "blocks", "grid-3x3"],
   ["poll", "Poll", "blocks", "vote"], ["quiz", "Quiz", "blocks", "graduation-cap"], ["mindmap", "Mind map", "blocks", "brain-circuit", "network"],
+  ["rack", "Rack", "blocks", "server"], ["tree", "Tree", "blocks", "list-tree"],
 ];
 fs.writeFileSync(OUT + "plugins.json", JSON.stringify(P.map(([id, name, cat, icon, old]) => ({ id, name, cat, icon, old })), null, 1));
 

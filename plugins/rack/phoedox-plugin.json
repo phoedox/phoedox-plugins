@@ -1,0 +1,33 @@
+{
+  "id": "com.phoedox.rack",
+  "name": "Rack",
+  "icon": "server",
+  "category": "blocks",
+  "screenshots": [
+    { "file": "screenshots/rack.webp", "caption": "A rack with its devices by height unit, each with its live status" }
+  ],
+  "version": "1.0.0",
+  "hostApi": "1",
+  "description": "A ```rack block for pages and whiteboards: a 19\" rack entry with the devices mounted in it by height unit (relation mounted_in with u and height), each with its live status and a link to its entry. Overlapping devices and devices without a position are shown. Always current; publications and shared pages leave the entries out. AI clients read a rack with rack.layout.",
+  "engines": { "phoedox": ">=0.1.0 <2.0.0" },
+  "backend": { "wasm": "backend.wasm", "memoryMb": 32 },
+  "frontend": { "module": "frontend/index.js" },
+  "contributes": {
+    "blocks": [{
+      "id": "rack",
+      "label": "Rack",
+      "icon": "server",
+      "element": "phx-rack",
+      "board": true,
+      "live": true,
+      "size": { "w": 360, "h": 520 },
+      "example": "@rack-basement"
+    }],
+    "mcpTools": [{
+      "name": "rack.layout",
+      "description": "The layout of a rack entry: height units from top to bottom with the mounted devices (relation mounted_in with u = lowest unit and height), their live status (ok, warn, down, unknown), devices without a position and overlapping devices.",
+      "input": "schemas/layout-input.json"
+    }]
+  },
+  "permissions": ["graph:read"]
+}

@@ -259,5 +259,17 @@
   "cat": "blocks",
   "icon": "brain-circuit",
   "old": "network"
+ },
+ {
+  "id": "rack",
+  "name": "Rack",
+  "cat": "blocks",
+  "icon": "server"
+ },
+ {
+  "id": "tree",
+  "name": "Tree",
+  "cat": "blocks",
+  "icon": "list-tree"
  }
 ]
