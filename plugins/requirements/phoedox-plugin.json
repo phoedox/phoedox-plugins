@@ -1,0 +1,132 @@
+{
+  "id": "com.phoedox.requirements",
+  "name": "Requirements catalog",
+  "icon": "list-checks",
+  "category": "records",
+  "screenshots": [
+    {
+      "file": "screenshots/import.webp",
+      "caption": "A regulation with the requirements imported from its catalog"
+    }
+  ],
+  "version": "0.1.0",
+  "hostApi": "1",
+  "description": "Requirements from regulations, standards and specifications as entries of the knowledge graph: imported from CSV and Excel tables (columns recognised by name), from regulations as PDF or Word that the project's AI reads (without AI by rules: numbered clauses with must, shall, muss …), or sent by AI clients. Each requirement keeps its number, wording, level (must/should/may), source and location; processes, services and other entries link to the requirements they satisfy.",
+  "engines": {
+    "phoedox": ">=1.0.0 <2.0.0"
+  },
+  "backend": {
+    "wasm": "backend.wasm",
+    "memoryMb": 128
+  },
+  "contributes": {
+    "kinds": [
+      {
+        "id": "requirement",
+        "schema": "schemas/requirement.json",
+        "icon": "list-checks"
+      },
+      {
+        "id": "regulation",
+        "schema": "schemas/regulation.json",
+        "icon": "scale"
+      }
+    ],
+    "relations": [
+      {
+        "id": "requirement_of",
+        "from": [
+          "requirement"
+        ],
+        "to": [
+          "regulation"
+        ]
+      },
+      {
+        "id": "satisfies",
+        "from": [
+          "*"
+        ],
+        "to": [
+          "requirement"
+        ]
+      }
+    ],
+    "mcpTools": [
+      {
+        "name": "requirements.guide",
+        "description": "How requirements are kept and imported, and which tool to use when.",
+        "input": "schemas/empty.json"
+      },
+      {
+        "name": "requirements.import_table",
+        "description": "Import requirements from a CSV text or an Excel workbook (content_base64). Columns are recognised by name; columns names them otherwise. dry_run only counts.",
+        "input": "schemas/table-input.json",
+        "timeoutSec": 60
+      },
+      {
+        "name": "requirements.import_document",
+        "description": "Import requirements from a regulation's text or a PDF/Word file (content_base64): the project's AI reads it, without AI rules do. dry_run shows the result first.",
+        "input": "schemas/document-input.json",
+        "timeoutSec": 60
+      },
+      {
+        "name": "requirements.add",
+        "description": "Create or update requirements you read yourself (one per obligation, number and wording as in the source). A second call with the same source and numbers updates them.",
+        "input": "schemas/add-input.json",
+        "timeoutSec": 30
+      }
+    ],
+    "importers": [
+      {
+        "id": "table",
+        "label": "Requirements (CSV, Excel)",
+        "icon": "table",
+        "description": "A table with one requirement per row: number, text, level, source, section … Columns are recognised by their names in English and German.",
+        "accept": [
+          ".csv",
+          ".tsv",
+          ".txt",
+          ".xlsx"
+        ],
+        "sources": [
+          "file"
+        ],
+        "tool": "requirements.import_table",
+        "i18n": {
+          "de": {
+            "label": "Anforderungen (CSV, Excel)",
+            "description": "Eine Tabelle mit einer Anforderung je Zeile: Nummer, Text, Verbindlichkeit, Quelle, Kapitel … Spalten werden an ihren Namen erkannt."
+          }
+        }
+      },
+      {
+        "id": "document",
+        "label": "Regulation (PDF, Word)",
+        "icon": "scale",
+        "description": "A regulation, standard or specification: the project's AI reads the requirements with their numbers and places; without AI, numbered clauses with must/shall.",
+        "accept": [
+          ".pdf",
+          ".docx",
+          ".odt",
+          ".md"
+        ],
+        "sources": [
+          "file"
+        ],
+        "tool": "requirements.import_document",
+        "i18n": {
+          "de": {
+            "label": "Vorschrift (PDF, Word)",
+            "description": "Eine Vorschrift, Norm oder Spezifikation: die KI des Projekts liest die Anforderungen mit Nummer und Fundstelle; ohne KI nummerierte Klauseln mit muss/soll."
+          }
+        }
+      }
+    ]
+  },
+  "permissions": [
+    "graph:read",
+    "graph:write:requirement,regulation",
+    "ai:use"
+  ]
+}

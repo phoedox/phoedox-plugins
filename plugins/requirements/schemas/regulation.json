@@ -1,0 +1,9 @@
+{
+  "title": "Regulation", "x-i18n": {"de": {"title": "Vorschrift"}},
+  "type": "object",
+  "properties": {
+    "version": {"type": "string", "title": "Version", "x-i18n": {"de": {"title": "Fassung"}}},
+    "valid_from": {"type": "string", "format": "date", "title": "Valid from", "x-i18n": {"de": {"title": "Gültig ab"}}},
+    "url": {"type": "string", "title": "Link"}
+  }
+}

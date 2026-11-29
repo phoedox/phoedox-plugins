@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "properties": {
+    "content": {"type": "string", "description": "The document's text"},
+    "content_base64": {"type": "string", "description": "A PDF, Word (.docx) or OpenDocument (.odt) file as base64 (sent by the import dialog)"},
+    "filename": {"type": "string", "description": "Name of the file; also the regulation's name when source is empty"},
+    "source": {"type": "string", "description": "Name of the regulation"},
+    "method": {"type": "string", "enum": ["ai", "rules"], "description": "ai: the project's AI reads the document (default, falls back to rules without AI); rules: numbered clauses with must/shall/muss …"},
+    "dry_run": {"type": "boolean", "description": "Only show what would be imported (the AI's answer is kept for the import)"}
+  }
+}

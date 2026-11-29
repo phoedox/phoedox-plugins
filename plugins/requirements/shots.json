@@ -1,0 +1,21 @@
+{
+  "setup": [
+    {
+      "method": "POST",
+      "path": "/projects/${project}/plugins/com.phoedox.requirements/tools/requirements.import_table",
+      "body": {
+        "content": "ID;Title;Requirement;Level;Section;Category\nACC-01;Two-factor sign-in;Every user account must be protected with a second factor.;must;5.1;Access\nACC-02;Password length;Passwords must have at least 12 characters.;must;5.2;Access\nACC-03;Review of rights;Access rights should be reviewed every six months.;should;5.4;Access\nLOG-01;Access logging;Access to personal data must be logged.;must;7.1;Logging\nLOG-02;Log retention;Logs should be kept for one year.;should;7.2;Logging\nBAK-01;Daily backup;Data must be backed up every day to a second location.;must;8.1;Backup\nBAK-02;Restore test;A restore should be tested every quarter.;should;8.3;Backup\nDEV-01;Code review;Changes may be reviewed by a second developer.;may;9.2;Development\n",
+        "filename": "security-policy.csv",
+        "source": "Security policy 2026"
+      }
+    }
+  ],
+  "shots": [
+    {
+      "name": "import",
+      "path": "/p/${project}/e/security-policy-2026",
+      "caption": "A regulation with the requirements imported from its catalog",
+      "wait": 2500
+    }
+  ]
+}

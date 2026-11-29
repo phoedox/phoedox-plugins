@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "required": ["requirements"],
+  "properties": {
+    "source": {"type": "string", "description": "Name of the regulation, catalog or specification (used when a requirement has none)"},
+    "requirements": {"type": "array", "maxItems": 2000, "items": {"type": "object", "properties": {
+      "number": {"type": "string", "description": "The requirement's own number, exactly as in the source (§ 3 Abs. 2, 4.2.1, REQ-12)"},
+      "title": {"type": "string", "description": "Short title (default: the text's first sentence)"},
+      "text": {"type": "string", "description": "The requirement in the source's words"},
+      "level": {"type": "string", "description": "must, should or may (muss/soll/kann are understood)"},
+      "source": {"type": "string"},
+      "location": {"type": "string", "description": "Clause and page, e.g. § 3 Abs. 2, p. 4"},
+      "category": {"type": "string"},
+      "status": {"type": "string"}
+    }}},
+    "dry_run": {"type": "boolean"}
+  }
+}

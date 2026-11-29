@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "properties": {
+    "content": {"type": "string", "description": "CSV text (comma, semicolon or tab)"},
+    "content_base64": {"type": "string", "description": "An Excel workbook (.xlsx) as base64 (sent by the import dialog)"},
+    "filename": {"type": "string", "description": "Name of the file; its name is the source when no column or source names one"},
+    "source": {"type": "string", "description": "Name of the regulation or catalog the rows come from"},
+    "sheet": {"type": "string", "description": "Excel: name of the sheet (default: the first)"},
+    "columns": {"type": "object", "description": "Which column holds which field when the headers are not recognised: {\"text\": \"C\", \"number\": \"Nr.\"}; fields number, title, text, source, location, level, category, status", "additionalProperties": {"type": "string"}},
+    "dry_run": {"type": "boolean", "description": "Only count what would be imported"}
+  }
+}

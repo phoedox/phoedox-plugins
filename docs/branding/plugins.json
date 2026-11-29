@@ -277,5 +277,11 @@
   "name": "Process models",
   "cat": "development",
   "icon": "workflow"
+ },
+ {
+  "id": "requirements",
+  "name": "Requirements",
+  "cat": "records",
+  "icon": "list-checks"
  }
 ]
