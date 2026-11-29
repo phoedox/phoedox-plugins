@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d1">
+  <process id="urlaub" name="Urlaubsantrag">
+    <laneSet><lane id="l1" name="Mitarbeiter"><flowNodeRef>s</flowNodeRef><flowNodeRef>t1</flowNodeRef></lane>
+      <lane id="l2" name="Führungskraft"><flowNodeRef>t2</flowNodeRef><flowNodeRef>g</flowNodeRef><flowNodeRef>sub</flowNodeRef><flowNodeRef>e</flowNodeRef></lane></laneSet>
+    <startEvent id="s" />
+    <task id="t1" name="Antrag stellen" />
+    <userTask id="t2" name="Antrag prüfen" />
+    <exclusiveGateway id="g" name="Genehmigt?" />
+    <subProcess id="sub" name="Vertretung klären">
+      <startEvent id="ss" />
+      <task id="st" name="Vertretung fragen" />
+      <endEvent id="se" />
+      <sequenceFlow id="sf1" sourceRef="ss" targetRef="st" />
+      <sequenceFlow id="sf2" sourceRef="st" targetRef="se" />
+    </subProcess>
+    <endEvent id="e"><terminateEventDefinition /></endEvent>
+    <sequenceFlow id="f1" sourceRef="s" targetRef="t1" />
+    <sequenceFlow id="f2" sourceRef="t1" targetRef="t2" />
+    <sequenceFlow id="f3" sourceRef="t2" targetRef="g" />
+    <sequenceFlow id="f4" name="ja" sourceRef="g" targetRef="sub" />
+    <sequenceFlow id="f5" name="nein" sourceRef="g" targetRef="t1" />
+    <sequenceFlow id="f6" sourceRef="sub" targetRef="e" />
+  </process>
+</definitions>

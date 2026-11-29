@@ -31,6 +31,7 @@ const P = [
   ["gantt", "Schedule", "blocks", "chart-gantt"], ["calc", "Calculator", "blocks", "calculator"], ["matrix", "Decision matrix", "blocks", "grid-3x3"],
   ["poll", "Poll", "blocks", "vote"], ["quiz", "Quiz", "blocks", "graduation-cap"], ["mindmap", "Mind map", "blocks", "brain-circuit", "network"],
   ["rack", "Rack", "blocks", "server"], ["tree", "Tree", "blocks", "list-tree"],
+  ["bpmn", "Process models", "development", "workflow"],
 ];
 fs.writeFileSync(OUT + "plugins.json", JSON.stringify(P.map(([id, name, cat, icon, old]) => ({ id, name, cat, icon, old })), null, 1));
 

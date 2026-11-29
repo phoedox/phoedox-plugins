@@ -1,0 +1,150 @@
+{
+  "id": "com.phoedox.bpmn",
+  "name": "Process models (BPMN)",
+  "icon": "workflow",
+  "category": "development",
+  "screenshots": [
+    { "file": "screenshots/board.webp", "caption": "An imported purchase process on a whiteboard, with lanes, steps and flows" }
+  ],
+  "version": "0.1.0",
+  "hostApi": "1",
+  "description": "Imports BPMN 2.0 process models (Signavio, ARIS, Camunda, Bizagi, bpmn.io) into the knowledge graph and onto whiteboards: processes, steps in flow order, roles (lanes), systems (data stores, partner pools) and the flows between steps with their conditions. Each process gets a whiteboard drawn from the model's diagram, its shapes linked to the entries. AI clients read a process step by step with bpmn.process, for example to build a prototype per step or check requirements.",
+  "engines": {
+    "phoedox": ">=1.0.0 <2.0.0"
+  },
+  "backend": {
+    "wasm": "backend.wasm",
+    "memoryMb": 128
+  },
+  "contributes": {
+    "kinds": [
+      {
+        "id": "process",
+        "schema": "schemas/process.json",
+        "icon": "workflow"
+      },
+      {
+        "id": "process_step",
+        "schema": "schemas/process_step.json",
+        "icon": "square-mouse-pointer"
+      },
+      {
+        "id": "process_role",
+        "schema": "schemas/process_role.json",
+        "icon": "user-round-cog"
+      },
+      {
+        "id": "process_system",
+        "schema": "schemas/process_system.json",
+        "icon": "database"
+      }
+    ],
+    "relations": [
+      {
+        "id": "step_of",
+        "from": [
+          "process_step"
+        ],
+        "to": [
+          "process"
+        ]
+      },
+      {
+        "id": "flows_to",
+        "from": [
+          "process_step"
+        ],
+        "to": [
+          "process_step"
+        ]
+      },
+      {
+        "id": "performed_by",
+        "from": [
+          "process_step"
+        ],
+        "to": [
+          "process_role",
+          "person"
+        ]
+      },
+      {
+        "id": "uses_system",
+        "from": [
+          "process_step"
+        ],
+        "to": [
+          "process_system",
+          "software",
+          "service",
+          "database"
+        ]
+      },
+      {
+        "id": "part_of",
+        "from": [
+          "process"
+        ],
+        "to": [
+          "process"
+        ]
+      },
+      {
+        "id": "sends_to",
+        "from": [
+          "process_step"
+        ],
+        "to": [
+          "process_step",
+          "process_system",
+          "process_role"
+        ]
+      }
+    ],
+    "mcpTools": [
+      {
+        "name": "bpmn.guide",
+        "description": "How the BPMN plugin maps process models to entries and whiteboards, and which tool to use when.",
+        "input": "schemas/empty.json"
+      },
+      {
+        "name": "bpmn.import",
+        "description": "Import a BPMN 2.0 file (XML text in bpmn): processes, steps, roles, systems and flows as entries, and one whiteboard per process. dry_run only counts. A second import of the same file updates the same entries and whiteboard.",
+        "input": "schemas/import-input.json",
+        "timeoutSec": 60
+      },
+      {
+        "name": "bpmn.process",
+        "description": "A process step by step in flow order: type, role, systems and the following steps with conditions (Markdown). Without process: the list of processes.",
+        "input": "schemas/process-input.json"
+      }
+    ],
+    "importers": [
+      {
+        "id": "bpmn",
+        "label": "Process model (BPMN 2.0)",
+        "icon": "workflow",
+        "description": "A .bpmn or .xml file from Signavio, ARIS, Camunda, Bizagi or bpmn.io: entries for processes, steps, roles and systems, a whiteboard per process.",
+        "accept": [
+          ".bpmn",
+          ".xml"
+        ],
+        "sources": [
+          "file"
+        ],
+        "tool": "bpmn.import",
+        "i18n": {
+          "de": {
+            "label": "Prozessmodell (BPMN 2.0)",
+            "description": "Eine .bpmn- oder .xml-Datei aus Signavio, ARIS, Camunda, Bizagi oder bpmn.io: Einträge für Prozesse, Schritte, Rollen und Systeme, je Prozess ein Whiteboard."
+          }
+        }
+      }
+    ]
+  },
+  "permissions": [
+    "graph:read",
+    "graph:write:process,process_step,process_role,process_system",
+    "docs:write:whiteboard"
+  ]
+}

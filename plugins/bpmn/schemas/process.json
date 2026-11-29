@@ -1,0 +1,10 @@
+{
+  "title": "Process", "x-i18n": {"de": {"title": "Prozess"}},
+  "type": "object",
+  "properties": {
+    "description": {"type": "string", "title": "Description", "x-i18n": {"de": {"title": "Beschreibung"}}},
+    "owner": {"type": "string", "title": "Process owner", "x-i18n": {"de": {"title": "Prozessverantwortung"}}},
+    "bpmn_id": {"type": "string", "title": "BPMN id"},
+    "source": {"type": "string", "title": "Source file", "x-i18n": {"de": {"title": "Quelldatei"}}}
+  }
+}

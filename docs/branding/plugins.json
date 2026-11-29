@@ -271,5 +271,11 @@
   "name": "Tree",
   "cat": "blocks",
   "icon": "list-tree"
+ },
+ {
+  "id": "bpmn",
+  "name": "Process models",
+  "cat": "development",
+  "icon": "workflow"
  }
 ]

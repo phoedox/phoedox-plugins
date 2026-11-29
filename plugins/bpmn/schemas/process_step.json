@@ -1,0 +1,13 @@
+{
+  "title": "Process step", "x-i18n": {"de": {"title": "Prozessschritt"}},
+  "type": "object",
+  "properties": {
+    "step_type": {"type": "string", "title": "Type", "x-i18n": {"de": {"title": "Art"}},
+      "enum": ["task", "user_task", "service_task", "manual_task", "script_task", "send_task", "receive_task", "business_rule_task", "call_activity", "subprocess",
+        "start_event", "end_event", "intermediate_event", "boundary_event", "exclusive_gateway", "parallel_gateway", "inclusive_gateway", "event_gateway", "complex_gateway"]},
+    "order": {"type": "integer", "title": "Order", "x-i18n": {"de": {"title": "Reihenfolge"}}},
+    "description": {"type": "string", "title": "Description", "x-i18n": {"de": {"title": "Beschreibung"}}},
+    "trigger": {"type": "string", "title": "Trigger", "x-i18n": {"de": {"title": "Auslöser"}}},
+    "bpmn_id": {"type": "string", "title": "BPMN id"}
+  }
+}

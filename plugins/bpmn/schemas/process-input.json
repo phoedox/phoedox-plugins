@@ -1,0 +1,6 @@
+{
+  "type": "object",
+  "properties": {
+    "process": {"type": "string", "description": "Slug or name of a process; empty lists the processes"}
+  }
+}

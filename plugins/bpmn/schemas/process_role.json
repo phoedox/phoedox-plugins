@@ -1,0 +1,8 @@
+{
+  "title": "Role", "x-i18n": {"de": {"title": "Rolle"}},
+  "type": "object",
+  "properties": {
+    "description": {"type": "string", "title": "Description", "x-i18n": {"de": {"title": "Beschreibung"}}},
+    "bpmn_id": {"type": "string", "title": "BPMN id"}
+  }
+}

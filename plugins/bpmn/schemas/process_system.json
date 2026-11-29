@@ -1,0 +1,9 @@
+{
+  "title": "System", "x-i18n": {"de": {"title": "System"}},
+  "type": "object",
+  "properties": {
+    "system_type": {"type": "string", "title": "Type", "x-i18n": {"de": {"title": "Art"}}, "enum": ["data_store", "partner", "application"]},
+    "description": {"type": "string", "title": "Description", "x-i18n": {"de": {"title": "Beschreibung"}}},
+    "bpmn_id": {"type": "string", "title": "BPMN id"}
+  }
+}

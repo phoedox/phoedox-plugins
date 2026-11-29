@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "properties": {
+    "bpmn": {"type": "string", "description": "The content of a BPMN 2.0 file (XML), as Signavio, ARIS, Camunda, Bizagi or bpmn.io export it"},
+    "content": {"type": "string", "description": "Same as bpmn (sent by the import dialog)"},
+    "filename": {"type": "string", "description": "Name of the file; stored as the processes' source"},
+    "category": {"type": "string", "description": "Folder for the whiteboards (default Processes)"},
+    "dry_run": {"type": "boolean", "description": "Only count what would be created"}
+  }
+}
