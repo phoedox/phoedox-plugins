@@ -230,7 +230,9 @@
             "label": "Stammbaum",
             "description": "Eine Seite mit dem Stammbaum einer Person: Vorfahren oder Nachkommen, umschaltbar."
           }
-        }
+        },
+        "preview": "previews/family-tree.svg",
+        "previewDark": "previews/family-tree-dark.svg"
       }
     ],
     "importers": [
