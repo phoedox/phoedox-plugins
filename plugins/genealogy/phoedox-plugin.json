@@ -13,7 +13,7 @@
       "caption": "A relative's page with family, places and sources"
     }
   ],
-  "version": "0.2.0",
+  "version": "0.2.1",
   "hostApi": "1",
   "description": "A family tree in the knowledge graph. Kinds relative (names with birth name and call name, sex, birth, baptism with godparents, denomination, occupations, death with cause, burial and grave), place (today's name and district, names and district at the time), parish (with where its registers are) and source (church book, certificate, Ahnenpass …, scans attached), with relations for parents, partners (wedding date and place), siblings, places of each event, parishes and the sources of each fact; projects add own fields. A ```familytree block draws ancestors or descendants. AI clients fill the tree from questions, uploaded documents, GEDCOM files and their own research: genealogy.guide, genealogy.gaps (missing facts, conflicts, facts without a source, duplicates, hints where to look), genealogy.add_family, genealogy.import_gedcom and genealogy.export_gedcom. Living people stay private: publications, shared pages and exports show them as \"living person\" (a project setting).",
   "engines": {
