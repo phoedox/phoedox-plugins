@@ -12,9 +12,14 @@
     "dry_run": {
       "type": "boolean",
       "description": "Only count what would change"
+    },
+    "content": {
+      "type": "string",
+      "description": "Same as gedcom (sent by the import dialog)"
+    },
+    "filename": {
+      "type": "string",
+      "description": "Name of the file; used as the source title when source_title is empty"
     }
-  },
-  "required": [
-    "gedcom"
-  ]
+  }
 }

@@ -373,3 +373,36 @@ func TestSuggestions(t *testing.T) {
 		t.Fatalf("suggestions: %+v", rep)
 	}
 }
+
+// The import dialog (ADR-0098) sends {content, filename, dry_run}.
+func TestImportDialog(t *testing.T) {
+	h := &fakeHost{}
+	dry := call(t, h, "genealogy.import_json", map[string]any{"content": family, "filename": "family.json", "dry_run": true}).(map[string]any)
+	if dry["people"] != 6 || dry["created"] != 10 || len(h.ents) != 0 {
+		t.Fatalf("dry run: %+v", dry)
+	}
+	rep := call(t, h, "genealogy.import_json", map[string]any{"content": family, "filename": "family.json"}).(Report)
+	if len(rep.Created) != 10 || len(rep.Problems) != 0 {
+		t.Fatalf("import: %+v", rep)
+	}
+	again := call(t, h, "genealogy.import_json", map[string]any{"content": family}).(Report)
+	if len(again.Created) != 0 || again.Links != 0 {
+		t.Fatalf("second import: %+v", again)
+	}
+	// Just an array of people works too.
+	if in, err := ParseFamilyJSON(`[{"given_names": "Ida", "surname": "Roth"}]`, "x.json"); err != nil || len(in.People) != 1 {
+		t.Fatalf("array: %v %+v", err, in)
+	}
+	for _, bad := range []string{"", "{}", "not json", `{"people": 3}`} {
+		if _, err := ParseFamilyJSON(bad, "x.json"); err == nil {
+			t.Errorf("%q: accepted", bad)
+		}
+	}
+	// GEDCOM through the dialog: content and filename (the source title).
+	h2 := &fakeHost{}
+	rep2 := call(t, h2, "genealogy.import_gedcom", map[string]any{"content": ged, "filename": "weber.ged"}).(Report)
+	f, _ := load(h2)
+	if len(rep2.Problems) != 0 || f.Find("katharina-bauer") == nil {
+		t.Fatalf("gedcom via dialog: %+v", rep2)
+	}
+}

@@ -4,10 +4,16 @@
   "icon": "git-fork",
   "category": "records",
   "screenshots": [
-    { "file": "screenshots/tree.webp", "caption": "Ancestors of a person in a family tree block" },
-    { "file": "screenshots/person.webp", "caption": "A relative's page with family, places and sources" }
+    {
+      "file": "screenshots/tree.webp",
+      "caption": "Ancestors of a person in a family tree block"
+    },
+    {
+      "file": "screenshots/person.webp",
+      "caption": "A relative's page with family, places and sources"
+    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "hostApi": "1",
   "description": "A family tree in the knowledge graph. Kinds relative (names with birth name and call name, sex, birth, baptism with godparents, denomination, occupations, death with cause, burial and grave), place (today's name and district, names and district at the time), parish (with where its registers are) and source (church book, certificate, Ahnenpass …, scans attached), with relations for parents, partners (wedding date and place), siblings, places of each event, parishes and the sources of each fact; projects add own fields. A ```familytree block draws ancestors or descendants. AI clients fill the tree from questions, uploaded documents, GEDCOM files and their own research: genealogy.guide, genealogy.gaps (missing facts, conflicts, facts without a source, duplicates, hints where to look), genealogy.add_family, genealogy.import_gedcom and genealogy.export_gedcom. Living people stay private: publications, shared pages and exports show them as \"living person\" (a project setting).",
   "engines": {
@@ -180,8 +186,14 @@
       },
       {
         "name": "genealogy.import_gedcom",
-        "description": "Import a GEDCOM file (5.5.1 or 7, from Ancestry, MyHeritage, Gramps …): people, families, places and sources; people already in the tree are completed, not doubled. dry_run counts first.",
+        "description": "Import a GEDCOM file (5.5.1 or 7, from Ancestry, MyHeritage, Gramps …): people, families, places and sources; people already in the tree are completed, not doubled. dry_run counts first. Also takes content and filename (the import dialog).",
         "input": "schemas/import-input.json",
+        "timeoutSec": 60
+      },
+      {
+        "name": "genealogy.import_json",
+        "description": "Import a family tree from a JSON file in the add_family format (people with events, parents, partners, siblings, sources; or just an array of people). People already in the tree are completed, not doubled. dry_run counts first.",
+        "input": "schemas/import-json-input.json",
         "timeoutSec": 60
       },
       {
@@ -205,7 +217,62 @@
         "example": "@anna-mueller\nview: ancestors\ngenerations: 4"
       }
     ],
-    "settings": "schemas/settings.json"
+    "settings": "schemas/settings.json",
+    "pages": [
+      {
+        "id": "family-tree",
+        "label": "Family tree",
+        "icon": "git-fork",
+        "description": "A page with the family tree of one person: ancestors or descendants, switchable.",
+        "template": "```familytree\n@{{entity:relative}}\nview: ancestors\ngenerations: 4\n```\n",
+        "i18n": {
+          "de": {
+            "label": "Stammbaum",
+            "description": "Eine Seite mit dem Stammbaum einer Person: Vorfahren oder Nachkommen, umschaltbar."
+          }
+        }
+      }
+    ],
+    "importers": [
+      {
+        "id": "gedcom",
+        "label": "Family tree (GEDCOM)",
+        "icon": "git-fork",
+        "description": "A .ged file from Ancestry, MyHeritage, Gramps and others. People already in the tree are completed, not doubled.",
+        "accept": [
+          ".ged"
+        ],
+        "sources": [
+          "file"
+        ],
+        "tool": "genealogy.import_gedcom",
+        "i18n": {
+          "de": {
+            "label": "Stammbaum (GEDCOM)",
+            "description": "Eine .ged-Datei aus Ancestry, MyHeritage, Gramps und anderen. Vorhandene Personen werden ergänzt, nicht verdoppelt."
+          }
+        }
+      },
+      {
+        "id": "json",
+        "label": "Family tree (JSON)",
+        "icon": "braces",
+        "description": "A JSON file in the add_family format (see the plugin's README). People already in the tree are completed, not doubled.",
+        "accept": [
+          ".json"
+        ],
+        "sources": [
+          "file"
+        ],
+        "tool": "genealogy.import_json",
+        "i18n": {
+          "de": {
+            "label": "Stammbaum (JSON)",
+            "description": "Eine JSON-Datei im add_family-Format (siehe README des Plugins). Vorhandene Personen werden ergänzt, nicht verdoppelt."
+          }
+        }
+      }
+    ]
   },
   "permissions": [
     "graph:read",

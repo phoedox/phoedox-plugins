@@ -32,7 +32,12 @@ questions, uploaded documents, GEDCOM files and their own research.
   person to see their tree and open the entry.
 - **Entry view** for relatives: life events with places and parish, parents, partners,
   children, siblings (half siblings marked), sources and what is still open.
-- **Commands**: import and export a GEDCOM file (command palette).
+- **Page type** "Family tree" in New → Page: asks for the person and creates a page with the
+  family tree block.
+- **Import** (New → Import): "Family tree (GEDCOM)" for `.ged` files and "Family tree (JSON)"
+  for JSON files in the format below; a preview shows what would change before anything is
+  saved, and people already in the tree are completed, not doubled.
+- **Command**: export a GEDCOM file (command palette).
 - **Settings** per project: how living people appear outside the project (publications,
   shared pages, guests) and in GEDCOM exports – as "living person" without data (default),
   left out, or shown – and after how many years without a death date someone counts as
@@ -52,6 +57,32 @@ title: Lena's ancestors
 `view: descendants` draws the children and grandchildren with their partners. German keys
 work too (`ansicht: nachkommen`, `generationen: 3`, `titel: …`).
 
+## JSON format
+
+The JSON import reads the same format as the tool `genealogy.add_family`: an object with
+`people`, `parents`, `partners`, `siblings` and `sources`, or just an array of people. Each
+person has a `ref` that the other lists use; dates may be exact (`1921-03-12`, `12.03.1921`) or
+vague (`about 1850`, `before 1900`); places name today's place and its district.
+
+```json
+{
+  "sources": [{ "ref": "fb", "title": "Family book Müller", "source_type": "family_book" }],
+  "people": [
+    { "ref": "anna", "given_names": "Anna Maria", "surname": "Müller", "birth_name": "Schmidt", "sex": "female",
+      "birth": { "date": "12.03.1921", "place": { "name": "Kirchheim unter Teck", "district": "Landkreis Esslingen" } },
+      "death": { "date": "2003-11-02" },
+      "sources": [{ "source": "fb", "facts": "birth", "page": "3" }] },
+    { "ref": "karl", "given_names": "Karl", "surname": "Müller", "sex": "male", "birth": { "date": "about 1918" } },
+    { "ref": "peter", "given_names": "Peter", "surname": "Müller", "sex": "male", "birth": { "date": "1950" } }
+  ],
+  "parents": [{ "child": "peter", "parent": "anna" }, { "child": "peter", "parent": "karl" }],
+  "partners": [{ "a": "anna", "b": "karl", "type": "marriage", "wedding_date": "1949-06-18" }]
+}
+```
+
+All fields are described in `schemas/add-input.json`. A JSON file in another format can be
+given to an AI client instead: it reads it and writes it with `genealogy.add_family`.
+
 ## AI clients
 
 | Tool | What it does |
@@ -63,6 +94,7 @@ work too (`ansicht: nachkommen`, `generationen: 3`, `titel: …`).
 | `genealogy.chart` | The laid-out chart (boxes and lines) for the web app |
 | `genealogy.add_family` | Add or complete people, parents, partners, siblings and sources in one call; finds existing people, fills empty fields, replaces approximate dates with exact ones that fit, reports differences |
 | `genealogy.import_gedcom` | Import a GEDCOM 5.5.1 or 7 file; people already in the tree are completed, not doubled (`dry_run` counts first) |
+| `genealogy.import_json` | Import a JSON file in the add_family format (the import dialog uses it) |
 | `genealogy.export_gedcom` | The tree as GEDCOM 5.5.1, living people following the setting |
 
 Online research is done by the AI client with its own web tools (GOV for places, Matricula,
@@ -77,7 +109,7 @@ source with a certainty and never to search for living people.
 ## Permissions
 
 - `graph:read` – reads the family to draw it and to answer the tools.
-- `graph:write:relative,place,parish,source` – writes only its own kinds, when a person or an AI client adds family members or imports a GEDCOM file. In projects that review AI changes, AI writes become suggestions.
+- `graph:write:relative,place,parish,source` – writes only its own kinds, when a person or an AI client adds family members or imports a GEDCOM or JSON file. In projects that review AI changes, AI writes become suggestions.
 
 No network access, no secrets.
 

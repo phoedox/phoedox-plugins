@@ -167,28 +167,41 @@ func RunTool(h Host, tc pdk.ToolCall) (any, error) {
 		return apply(PlanAdd(f, in), h.Apply)
 	case "genealogy.import_gedcom":
 		in, err := decodeArgs[struct {
-			GEDCOM string `json:"gedcom"`
-			Source string `json:"source_title"`
-			DryRun bool   `json:"dry_run"`
+			GEDCOM   string `json:"gedcom"`
+			Content  string `json:"content"`
+			Source   string `json:"source_title"`
+			Filename string `json:"filename"`
+			DryRun   bool   `json:"dry_run"`
 		}](tc.Args)
 		if err != nil {
 			return nil, err
+		}
+		// The import dialog (ADR-0098) sends content and filename.
+		if in.GEDCOM == "" {
+			in.GEDCOM = in.Content
+		}
+		if in.Source == "" {
+			in.Source = in.Filename
 		}
 		add, n, err := ImportGEDCOM(in.GEDCOM, in.Source)
 		if err != nil {
 			return nil, err
 		}
-		f, err := load(h)
+		return importPlan(h, add, n, in.DryRun)
+	case "genealogy.import_json":
+		in, err := decodeArgs[struct {
+			Content  string `json:"content"`
+			Filename string `json:"filename"`
+			DryRun   bool   `json:"dry_run"`
+		}](tc.Args)
 		if err != nil {
 			return nil, err
 		}
-		plan := PlanAdd(f, add)
-		if in.DryRun {
-			return map[string]any{"people": n, "created": len(plan.Created), "updated": len(plan.Updated), "links": len(plan.Links), "kept": plan.Kept, "problems": plan.Problems}, nil
+		add, err := ParseFamilyJSON(in.Content, in.Filename)
+		if err != nil {
+			return nil, err
 		}
-		rep, err := apply(plan, h.Apply)
-		rep.Refs = nil
-		return rep, err
+		return importPlan(h, add, len(add.People), in.DryRun)
 	case "genealogy.export_gedcom":
 		in, err := decodeArgs[struct {
 			Person string `json:"person"`
@@ -337,4 +350,20 @@ func Card(f *Family, p *Person, now, years int, lg string) CardData {
 
 func splitFacts(s string) []string {
 	return strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return r == ',' || r == ';' || r == ' ' })
+}
+
+// importPlan completes the family tree from an import: with dryRun it only
+// counts what would change.
+func importPlan(h Host, add AddInput, people int, dryRun bool) (any, error) {
+	f, err := load(h)
+	if err != nil {
+		return nil, err
+	}
+	plan := PlanAdd(f, add)
+	if dryRun {
+		return map[string]any{"people": people, "created": len(plan.Created), "updated": len(plan.Updated), "links": len(plan.Links), "kept": plan.Kept, "problems": plan.Problems}, nil
+	}
+	rep, err := apply(plan, h.Apply)
+	rep.Refs = nil
+	return rep, err
 }

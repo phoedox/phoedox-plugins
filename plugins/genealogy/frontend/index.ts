@@ -7,10 +7,8 @@ const texts = {
     living: "Probably living – hidden outside the project", birth: "Birth", baptism: "Baptism", parish: "Parish", occupation: "Occupation",
     residence: "Lived in", death: "Death", burial: "Burial", parents: "Parents", partners: "Partners", children: "Children", siblings: "Siblings",
     half: "half", sources: "Sources", open_points: "Still open", nothing: "Nothing recorded yet.", none_open: "Nothing open – well documented.",
-    importGed: "Family tree: import GEDCOM file", exportGed: "Family tree: export GEDCOM file", importing: "Reading the file …",
-    confirmImport: (n: number, c: number, l: number) => `${n} people in the file: ${c} new entries and ${l} relations. Import now?`,
-    imported: (c: number, u: number) => `Imported: ${c} new, ${u} completed.`, exported: "GEDCOM file saved.", failed: "That did not work.",
-    reviewed: "The project reviews changes: accept the suggestions, then import again for the relations.",
+    exportGed: "Family tree: export GEDCOM file",
+    exported: "GEDCOM file saved.", failed: "That did not work.",
     more: "More relatives beyond this chart", certain: "certain", probable: "probable", uncertain: "uncertain",
   },
   de: {
@@ -18,10 +16,8 @@ const texts = {
     living: "Lebt vermutlich – außerhalb des Projekts verborgen", birth: "Geburt", baptism: "Taufe", parish: "Kirchengemeinde", occupation: "Beruf",
     residence: "Wohnort", death: "Tod", burial: "Beerdigung", parents: "Eltern", partners: "Partner", children: "Kinder", siblings: "Geschwister",
     half: "halb", sources: "Quellen", open_points: "Noch offen", nothing: "Noch nichts erfasst.", none_open: "Nichts offen – gut belegt.",
-    importGed: "Stammbaum: GEDCOM-Datei importieren", exportGed: "Stammbaum: GEDCOM-Datei exportieren", importing: "Datei wird gelesen …",
-    confirmImport: (n: number, c: number, l: number) => `${n} Personen in der Datei: ${c} neue Einträge und ${l} Beziehungen. Jetzt importieren?`,
-    imported: (c: number, u: number) => `Importiert: ${c} neu, ${u} ergänzt.`, exported: "GEDCOM-Datei gespeichert.", failed: "Das hat nicht geklappt.",
-    reviewed: "Das Projekt prüft Änderungen: Vorschläge annehmen, dann für die Beziehungen erneut importieren.",
+    exportGed: "Stammbaum: GEDCOM-Datei exportieren",
+    exported: "GEDCOM-Datei gespeichert.", failed: "Das hat nicht geklappt.",
     more: "Weitere Verwandte außerhalb dieses Ausschnitts", certain: "sicher", probable: "wahrscheinlich", uncertain: "unsicher",
   },
 };
@@ -256,29 +252,7 @@ class RelativeCard extends PhxElement {
   }
 }
 
-/** GEDCOM import and export from the command palette. */
-async function importGedcom(sdk: PhoedoxSdk) {
-  const t = tr(sdk);
-  const input = document.createElement("input");
-  input.type = "file";
-  input.accept = ".ged,.gedcom,text/plain";
-  input.onchange = async () => {
-    const file = input.files?.[0];
-    if (!file) return;
-    try {
-      sdk.ui.toast(t.importing);
-      const gedcom = await file.text();
-      const dry = await sdk.tool<{ people: number; created: number; links: number }>("genealogy.import_gedcom", { gedcom, source_title: file.name, dry_run: true });
-      if (!confirm(t.confirmImport(dry.people, dry.created, dry.links))) return;
-      const r = await sdk.tool<{ created?: string[]; updated?: string[]; suggestions?: number }>("genealogy.import_gedcom", { gedcom, source_title: file.name });
-      sdk.ui.toast(r.suggestions ? t.reviewed : t.imported(r.created?.length ?? 0, r.updated?.length ?? 0));
-    } catch {
-      sdk.ui.toast(t.failed, "error");
-    }
-  };
-  input.click();
-}
-
+/** GEDCOM export from the command palette; imports go through New → Import (ADR-0098). */
 async function exportGedcom(sdk: PhoedoxSdk) {
   const t = tr(sdk);
   try {
@@ -300,7 +274,6 @@ export default definePlugin({
   views: { relative: "phx-relative" },
   onReady(sdk) {
     const t = tr(sdk);
-    sdk.commands.add({ id: "genealogy.import", label: t.importGed, run: () => importGedcom(sdk) });
     sdk.commands.add({ id: "genealogy.export", label: t.exportGed, run: () => exportGedcom(sdk) });
   },
 });
