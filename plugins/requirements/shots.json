@@ -8,6 +8,63 @@
         "filename": "security-policy.csv",
         "source": "Security policy 2026"
       }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "service",
+        "slug": "sign-in",
+        "name": "Sign-in service",
+        "attrs": {}
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "service",
+        "slug": "backup-job",
+        "name": "Nightly backup",
+        "attrs": {}
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/edges",
+      "body": {
+        "from": "sign-in",
+        "rel": "satisfies",
+        "to": "security-policy-2026-acc-01"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/edges",
+      "body": {
+        "from": "sign-in",
+        "rel": "satisfies",
+        "to": "security-policy-2026-acc-02"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/edges",
+      "body": {
+        "from": "backup-job",
+        "rel": "satisfies",
+        "to": "security-policy-2026-bak-01"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/documents",
+      "body": {
+        "type": "markdown",
+        "title": "Compliance",
+        "category": "Requirements",
+        "markdown": "How far the security policy is covered.\n\n```coverage\n@security-policy-2026\n```"
+      }
     }
   ],
   "shots": [
@@ -16,6 +73,12 @@
       "path": "/p/${project}/e/security-policy-2026",
       "caption": "A regulation with the requirements imported from its catalog",
       "wait": 2500
+    },
+    {
+      "name": "coverage",
+      "path": "/p/${project}/d/compliance",
+      "caption": "A coverage block: which requirements are satisfied, open or changed",
+      "wait": 3000
     }
   ]
 }

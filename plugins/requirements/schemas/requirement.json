@@ -1,13 +1,103 @@
 {
-  "title": "Requirement", "x-i18n": {"de": {"title": "Anforderung"}},
+  "title": "Requirement",
+  "x-i18n": {
+    "de": {
+      "title": "Anforderung"
+    }
+  },
   "type": "object",
   "properties": {
-    "number": {"type": "string", "title": "Number", "x-i18n": {"de": {"title": "Nummer"}}},
-    "text": {"type": "string", "title": "Text", "x-i18n": {"de": {"title": "Text"}}},
-    "level": {"type": "string", "title": "Level", "x-i18n": {"de": {"title": "Verbindlichkeit", "enum": {"must": "Muss", "should": "Soll", "may": "Kann"}}}, "enum": ["must", "should", "may"]},
-    "source": {"type": "string", "title": "Source", "x-i18n": {"de": {"title": "Quelle"}}},
-    "location": {"type": "string", "title": "Location", "x-i18n": {"de": {"title": "Fundstelle"}}},
-    "category": {"type": "string", "title": "Category", "x-i18n": {"de": {"title": "Kategorie"}}},
-    "status": {"type": "string", "title": "Status", "x-i18n": {"de": {"title": "Status"}}}
+    "number": {
+      "type": "string",
+      "title": "Number",
+      "x-i18n": {
+        "de": {
+          "title": "Nummer"
+        }
+      }
+    },
+    "text": {
+      "type": "string",
+      "title": "Text",
+      "x-i18n": {
+        "de": {
+          "title": "Text"
+        }
+      }
+    },
+    "level": {
+      "type": "string",
+      "title": "Level",
+      "x-i18n": {
+        "de": {
+          "title": "Verbindlichkeit",
+          "enum": {
+            "must": "Muss",
+            "should": "Soll",
+            "may": "Kann"
+          }
+        }
+      },
+      "enum": [
+        "must",
+        "should",
+        "may"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "title": "Source",
+      "x-i18n": {
+        "de": {
+          "title": "Quelle"
+        }
+      }
+    },
+    "location": {
+      "type": "string",
+      "title": "Location",
+      "x-i18n": {
+        "de": {
+          "title": "Fundstelle"
+        }
+      }
+    },
+    "category": {
+      "type": "string",
+      "title": "Category",
+      "x-i18n": {
+        "de": {
+          "title": "Kategorie"
+        }
+      }
+    },
+    "status": {
+      "type": "string",
+      "title": "Status",
+      "x-i18n": {
+        "de": {
+          "title": "Status",
+          "enum": {
+            "open": "offen",
+            "changed": "geändert – prüfen",
+            "confirmed": "bestätigt"
+          }
+        }
+      },
+      "enum": [
+        "open",
+        "changed",
+        "confirmed"
+      ]
+    },
+    "previous_text": {
+      "type": "string",
+      "title": "Previous text",
+      "x-i18n": {
+        "de": {
+          "title": "Vorheriger Text"
+        }
+      }
+    }
   }
 }

@@ -19,6 +19,9 @@ var guide string
 //go:embed extract.md
 var extractPrompt string
 
+//go:embed suggest.md
+var suggestPrompt string
+
 // Host is what the plugin needs from Phoedox (pdk in WASM, a fake in tests).
 type Host interface {
 	Apply(*pdk.GraphOps) (pdk.ApplyResult, error)
@@ -26,6 +29,8 @@ type Host interface {
 	Ask(system, prompt string, maxTokens int) (string, error)
 	KVGet(key string, out any) (bool, error)
 	KVSet(key string, value any) error
+	Subgraph(kinds ...string) (pdk.Subgraph, error)
+	SaveDoc(pdk.DocSave) (pdk.DocResult, error)
 }
 
 func decodeArgs[T any](raw json.RawMessage) (T, error) {
@@ -50,6 +55,7 @@ type Result struct {
 	Columns      []string `json:"columns,omitempty"` // table import: which column became which field
 	Method       string   `json:"method,omitempty"`  // document import: ai or rules
 	Applied      int      `json:"applied,omitempty"`
+	Changed      int      `json:"changed,omitempty"` // re-import: wording changed while linked
 	Suggestions  int      `json:"suggestions,omitempty"`
 	Hint         string   `json:"hint,omitempty"`
 }
@@ -89,6 +95,11 @@ func write(h Host, reqs []Requirement, res Result, dryRun bool) (Result, error) 
 		return res, nil
 	}
 	ops := Plan(reqs)
+	// Requirements whose wording changed while something satisfies them are
+	// marked "changed" with the previous text, so people check the links.
+	if g, err := h.Subgraph(KindRequirement); err == nil {
+		res.Changed = markChanged(ops, g)
+	}
 	// Large catalogs in batches (Phoedox takes 500 ops per call).
 	for i := 0; i < len(ops.Ops); i += 400 {
 		part := &pdk.GraphOps{Ops: ops.Ops[i:min(i+400, len(ops.Ops))]}
@@ -132,6 +143,61 @@ func RunTool(h Host, tc pdk.ToolCall) (any, error) {
 		}
 		reqs := clean(in.Requirements, in.Source)
 		return write(h, reqs, summarize(reqs), in.DryRun)
+	case "requirements.coverage":
+		in, err := decodeArgs[struct {
+			Scope  string `json:"scope"`
+			Level  string `json:"level"`
+			Format string `json:"format"`
+		}](tc.Args)
+		if err != nil {
+			return nil, err
+		}
+		g, err := h.Subgraph()
+		if err != nil {
+			return nil, err
+		}
+		rep, err := Coverage(g, in.Scope, in.Level)
+		if err != nil {
+			return nil, err
+		}
+		switch in.Format {
+		case "csv":
+			return rep.CSV(), nil
+		case "json":
+			return rep, nil
+		}
+		return rep.Markdown(coverageTitle(g, in.Scope)), nil
+	case "requirements.report":
+		in, err := decodeArgs[struct {
+			Scope    string `json:"scope"`
+			Category string `json:"category"`
+		}](tc.Args)
+		if err != nil {
+			return nil, err
+		}
+		g, err := h.Subgraph()
+		if err != nil {
+			return nil, err
+		}
+		rep, err := Coverage(g, in.Scope, "")
+		if err != nil {
+			return nil, err
+		}
+		return SaveReport(h, rep, coverageTitle(g, in.Scope), in.Category)
+	case "requirements.suggest_links":
+		in, err := decodeArgs[struct {
+			Process    string `json:"process"`
+			Regulation string `json:"regulation"`
+			Apply      bool   `json:"apply"`
+		}](tc.Args)
+		if err != nil {
+			return nil, err
+		}
+		g, err := h.Subgraph()
+		if err != nil {
+			return nil, err
+		}
+		return SuggestLinks(h, g, in.Process, in.Regulation, in.Apply)
 	case "requirements.import_table":
 		in, err := decodeArgs[struct {
 			pdk.ImportFile

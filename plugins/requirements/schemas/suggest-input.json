@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "required": [
+    "process"
+  ],
+  "properties": {
+    "process": {
+      "type": "string",
+      "description": "Slug of a process (plugin com.phoedox.bpmn)"
+    },
+    "regulation": {
+      "type": "string",
+      "description": "Only requirements of this regulation"
+    },
+    "apply": {
+      "type": "boolean",
+      "description": "Make the proposed links (only after the user agreed)"
+    }
+  }
+}

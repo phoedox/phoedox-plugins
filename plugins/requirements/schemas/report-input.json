@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "properties": {
+    "scope": {
+      "type": "string",
+      "description": "Slug of a regulation or a process; empty: all requirements"
+    },
+    "category": {
+      "type": "string",
+      "description": "Folder of the page (default Requirements)"
+    }
+  }
+}

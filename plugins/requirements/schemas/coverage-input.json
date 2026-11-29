@@ -1,0 +1,25 @@
+{
+  "type": "object",
+  "properties": {
+    "scope": {
+      "type": "string",
+      "description": "Slug of a regulation or a process; empty: all requirements"
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "must",
+        "should",
+        "may"
+      ]
+    },
+    "format": {
+      "type": "string",
+      "enum": [
+        "markdown",
+        "csv",
+        "json"
+      ]
+    }
+  }
+}

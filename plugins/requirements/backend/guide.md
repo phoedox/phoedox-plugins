@@ -19,3 +19,17 @@ entry) – set such links with `link_entities` when a person confirms them.
 
 A second import of the same source updates the same entries (slugs come from the source
 and the number). Never invent requirements or numbers; when a clause is unclear, ask.
+
+**Coverage**
+- `requirements.coverage` with a regulation or a process: satisfied, open (must first),
+  changed since linked, and steps without a requirement. Use it before saying a process
+  is complete or compliant.
+- `requirements.suggest_links` (process, optionally regulation): the project's AI proposes
+  steps that satisfy requirements. Show the proposals with their reasons, ask, then call it
+  again with `apply: true` (or link single ones with `link_entities`).
+- `requirements.report` writes the coverage as a page that people print as PDF.
+- A ```coverage block (`@regulation` or `@process`, optionally `level: must`) shows the
+  same table on a page or whiteboard.
+- When a re-import changes the wording of a requirement that something satisfies, its
+  status becomes `changed` with `previous_text`: check the links, then set status
+  `confirmed` with `upsert_entity`.

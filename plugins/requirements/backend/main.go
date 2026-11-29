@@ -19,6 +19,15 @@ func (host) Ask(system, prompt string, maxTokens int) (string, error) {
 }
 func (host) KVGet(key string, out any) (bool, error) { return pdk.KV.Get(key, out) }
 func (host) KVSet(key string, value any) error       { return pdk.KV.Set(key, value) }
+func (host) Subgraph(kinds ...string) (pdk.Subgraph, error) {
+	return pdk.Graph.Subgraph(kinds...)
+}
+func (host) SaveDoc(d pdk.DocSave) (pdk.DocResult, error) { return pdk.Docs.Save(d) }
+
+//go:wasmexport block_render
+func blockRender() int32 {
+	return pdk.HandleBlockRender(func(in pdk.BlockRender) (pdk.BlockResult, error) { return RenderBlock(host{}, in) })
+}
 
 //go:wasmexport tool
 func tool() int32 {

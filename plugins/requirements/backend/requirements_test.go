@@ -102,6 +102,8 @@ func TestHeuristic(t *testing.T) {
 }
 
 type fakeHost struct {
+	sub      pdk.Subgraph
+	saves    []pdk.DocSave
 	ops      []pdk.GraphOp
 	asks     int
 	noAI     bool
@@ -124,6 +126,9 @@ func (f *fakeHost) Ask(system, prompt string, max int) (string, error) {
 		return "", errors.New("the project has no AI for background jobs")
 	}
 	f.asks++
+	if strings.Contains(system, "match process steps") {
+		return `[{"step":"order-check","requirement":"kontovo-2-1","reason":"checks two factors","confidence":"high"},{"step":"nope","requirement":"kontovo-2-1"},{"step":"order-send","requirement":"kontovo-2-2"}]`, nil
+	}
 	if !strings.Contains(system, "JSON list") || !strings.Contains(prompt, "[Page 1]") {
 		return "", errors.New("unexpected prompt")
 	}
@@ -135,6 +140,11 @@ func (f *fakeHost) KVGet(k string, out any) (bool, error) {
 		return true, json.Unmarshal(v, out)
 	}
 	return false, nil
+}
+func (f *fakeHost) Subgraph(...string) (pdk.Subgraph, error) { return f.sub, nil }
+func (f *fakeHost) SaveDoc(d pdk.DocSave) (pdk.DocResult, error) {
+	f.saves = append(f.saves, d)
+	return pdk.DocResult{Applied: true, Document: &pdk.Doc{ID: "P1", Slug: "coverage-kontovo"}}, nil
 }
 func (f *fakeHost) KVSet(k string, v any) error {
 	f.kv[k], _ = json.Marshal(v)
@@ -200,5 +210,99 @@ func TestSlugs(t *testing.T) {
 	ops := Plan([]Requirement{{Number: "4.1", Title: "A", Source: "Verordnung über Medizinprodukte 2017/745"}, {Number: "4.1", Title: "B", Source: "Verordnung über Medizinprodukte 2017/745"}})
 	if ops.Ops[0].ID != "verordnung-ueber-medizinprodukte-2017-745" || ops.Ops[1].ID != "vuem-2017-745-4-1" || ops.Ops[3].ID != "vuem-2017-745-4-1-2" {
 		t.Fatalf("slugs: %s %s %s", ops.Ops[0].ID, ops.Ops[1].ID, ops.Ops[3].ID)
+	}
+}
+
+// A small graph: regulation KontoVO with two requirements; a process with
+// three steps, one of which satisfies § 2 (1).
+func coverageGraph() pdk.Subgraph {
+	e := func(id, kind, name string, attrs map[string]any) pdk.Entity {
+		return pdk.Entity{ID: id, Kind: kind, Slug: id, Name: name, Attrs: attrs}
+	}
+	return pdk.Subgraph{
+		Entities: []pdk.Entity{
+			e("kontovo", KindRegulation, "KontoVO", nil),
+			e("kontovo-2-1", KindRequirement, "§ 2 (1) Zwei Faktoren", map[string]any{"number": "§ 2 (1)", "level": "must", "text": "Jedes Konto muss mit zwei Faktoren geschützt sein."}),
+			e("kontovo-2-2", KindRequirement, "§ 2 (2) Passwortlänge", map[string]any{"number": "§ 2 (2)", "level": "should", "text": "Passwörter sollen 12 Zeichen haben.", "status": "changed"}),
+			e("order", "process", "Order", nil),
+			e("order-check", "process_step", "Check sign-in", map[string]any{"step_type": "user_task"}),
+			e("order-send", "process_step", "Send order", map[string]any{"step_type": "service_task"}),
+			e("order-start", "process_step", "Start", map[string]any{"step_type": "start_event"}),
+		},
+		Edges: []pdk.Edge{
+			{From: "kontovo-2-1", Rel: RelRequirementOf, To: "kontovo"}, {From: "kontovo-2-2", Rel: RelRequirementOf, To: "kontovo"},
+			{From: "order-check", Rel: "step_of", To: "order"}, {From: "order-send", Rel: "step_of", To: "order"}, {From: "order-start", Rel: "step_of", To: "order"},
+			{From: "order-check", Rel: RelSatisfies, To: "kontovo-2-1"},
+		},
+	}
+}
+
+func TestCoverage(t *testing.T) {
+	g := coverageGraph()
+	rep, err := Coverage(g, "@kontovo", "")
+	if err != nil || len(rep.Requirements) != 2 || rep.Satisfied != 1 || rep.Open != 1 || rep.OpenMust != 0 || rep.Changed != 1 {
+		t.Fatalf("regulation: %v %+v", err, rep)
+	}
+	if rep.Requirements[0].SatisfiedBy[0] != "order-check" {
+		t.Fatalf("satisfied by: %+v", rep.Requirements[0])
+	}
+	rep, _ = Coverage(g, "order", "")
+	if len(rep.Requirements) != 1 || len(rep.StepsWithout) != 1 || rep.StepsWithout[0] != "order-send" {
+		t.Fatalf("process (events do not count): %+v", rep)
+	}
+	if rep, _ := Coverage(g, "", "must"); len(rep.Requirements) != 1 {
+		t.Fatalf("level: %+v", rep)
+	}
+	if _, err := Coverage(g, "order-check", ""); err == nil {
+		t.Fatal("a step is no scope")
+	}
+	full, _ := Coverage(g, "kontovo", "")
+	md := full.Markdown("Coverage: KontoVO")
+	if !strings.Contains(md, "**1 of 2 requirements satisfied**") || !strings.Contains(md, "| § 2 (1) | @kontovo-2-1 | must | @order-check | ✅ satisfied |") || !strings.Contains(md, "⚠️ changed") {
+		t.Fatalf("markdown:\n%s", md)
+	}
+	if c := full.CSV(); !strings.Contains(c, "KontoVO,§ 2 (1),Zwei Faktoren,must,order-check,satisfied") {
+		t.Fatalf("csv:\n%s", c)
+	}
+	if svg := full.SVG(720); !strings.Contains(svg, "1 of 2 satisfied (50 %)") || !strings.Contains(svg, "Check sign-in") {
+		t.Fatalf("svg: %s", svg)
+	}
+	if !natLess("4.2", "4.10") || natLess("§ 10", "§ 2") {
+		t.Fatal("natural order")
+	}
+}
+
+func TestBlockReportSuggest(t *testing.T) {
+	h := &fakeHost{kv: map[string]json.RawMessage{}, sub: coverageGraph()}
+	r, err := RenderBlock(h, pdk.BlockRender{Kind: "coverage", Source: "@kontovo\nlevel: muss", Width: 600})
+	if err != nil || !strings.Contains(r.SVG, "<svg") || len(r.Problems) != 0 {
+		t.Fatalf("block: %v %+v", err, r.Problems)
+	}
+	if r, _ := RenderBlock(h, pdk.BlockRender{Source: "@nope"}); len(r.Problems) == 0 {
+		t.Fatal("unknown scope")
+	}
+	raw, _ := json.Marshal(map[string]any{"scope": "kontovo"})
+	out, err := RunTool(h, pdk.ToolCall{Name: "requirements.report", Args: raw})
+	if err != nil || len(h.saves) != 1 || h.saves[0].Title != "Coverage: KontoVO" || h.saves[0].Category != "Requirements" || out.(map[string]any)["page"] != "coverage-kontovo" {
+		t.Fatalf("report: %v %+v", err, out)
+	}
+	_, _ = RunTool(h, pdk.ToolCall{Name: "requirements.report", Args: raw})
+	if h.saves[1].Ref != "P1" {
+		t.Fatal("the report page is updated")
+	}
+	raw, _ = json.Marshal(map[string]any{"process": "order", "regulation": "kontovo", "apply": true})
+	res, err := RunTool(h, pdk.ToolCall{Name: "requirements.suggest_links", Args: raw})
+	sugs := res.(map[string]any)["suggestions"].([]Suggestion)
+	// Existing links and unknown ids are dropped.
+	if err != nil || len(sugs) != 1 || sugs[0].Step != "order-send" || len(h.ops) != 1 || h.ops[0].Rel != RelSatisfies {
+		t.Fatalf("suggest: %v %+v %+v", err, sugs, h.ops)
+	}
+}
+
+func TestChangedOnReimport(t *testing.T) {
+	g := coverageGraph()
+	ops := Plan([]Requirement{{Number: "§ 2 (1)", Title: "Zwei Faktoren", Text: "Jedes Konto muss mit drei Faktoren geschützt sein.", Source: "KontoVO"}})
+	if n := markChanged(ops, g); n != 1 || ops.Ops[1].Attrs["status"] != "changed" || !strings.Contains(ops.Ops[1].Attrs["previous_text"].(string), "zwei") {
+		t.Fatalf("changed: %d %+v", n, ops.Ops[1])
 	}
 }

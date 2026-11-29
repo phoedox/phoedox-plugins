@@ -4,14 +4,12 @@
   "icon": "list-checks",
   "category": "records",
   "screenshots": [
-    {
-      "file": "screenshots/import.webp",
-      "caption": "A regulation with the requirements imported from its catalog"
-    }
+    { "file": "screenshots/import.webp", "caption": "A regulation with the requirements imported from its catalog" },
+    { "file": "screenshots/coverage.webp", "caption": "A coverage block: which requirements are satisfied, open or changed" }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "hostApi": "1",
-  "description": "Requirements from regulations, standards and specifications as entries of the knowledge graph: imported from CSV and Excel tables (columns recognised by name), from regulations as PDF or Word that the project's AI reads (without AI by rules: numbered clauses with must, shall, muss …), or sent by AI clients. Each requirement keeps its number, wording, level (must/should/may), source and location; processes, services and other entries link to the requirements they satisfy.",
+  "description": "Requirements from regulations, standards and specifications as entries of the knowledge graph: imported from CSV and Excel tables (columns recognised by name), from regulations as PDF or Word that the project's AI reads (without AI by rules: numbered clauses with must, shall, muss …), or sent by AI clients. Each requirement keeps its number, wording, level (must/should/may), source and location; processes, services and other entries link to the requirements they satisfy. A ```coverage block and requirements.coverage show which requirements are satisfied, open or changed since they were linked; requirements.report writes the coverage as a page (print it as PDF for audits); requirements.suggest_links lets the project's AI propose which process steps satisfy which requirements.",
   "engines": {
     "phoedox": ">=1.0.0 <2.0.0"
   },
@@ -75,6 +73,22 @@
         "description": "Create or update requirements you read yourself (one per obligation, number and wording as in the source). A second call with the same source and numbers updates them.",
         "input": "schemas/add-input.json",
         "timeoutSec": 30
+      },
+      {
+        "name": "requirements.coverage",
+        "description": "Which requirements of a regulation or a process are satisfied (by which entries), open or changed since they were linked; steps of a process without a requirement. format markdown (default), csv or json.",
+        "input": "schemas/coverage-input.json"
+      },
+      {
+        "name": "requirements.report",
+        "description": "Write the coverage of a regulation or a process as a page (updated on the next call); people print it as PDF for audits.",
+        "input": "schemas/report-input.json"
+      },
+      {
+        "name": "requirements.suggest_links",
+        "description": "The project's AI proposes which steps of a process satisfy which requirements (of one regulation or all). Show the proposals to the user; with apply the links are made.",
+        "input": "schemas/suggest-input.json",
+        "timeoutSec": 60
       }
     ],
     "importers": [
@@ -122,11 +136,25 @@
           }
         }
       }
+    ],
+    "blocks": [
+      {
+        "id": "coverage",
+        "label": "Requirements coverage",
+        "icon": "list-checks",
+        "board": true,
+        "size": {
+          "w": 720,
+          "h": 360
+        },
+        "example": "@security-policy-2026\nlevel: must"
+      }
     ]
   },
   "permissions": [
     "graph:read",
     "graph:write:requirement,regulation",
+    "docs:write:markdown",
     "ai:use"
   ]
 }

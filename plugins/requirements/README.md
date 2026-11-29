@@ -2,7 +2,7 @@
 
 # Requirements catalog
 
-`com.phoedox.requirements` · version 0.1.0
+`com.phoedox.requirements` · version 0.2.0
 
 ![A regulation with the requirements imported from its catalog](screenshots/import.webp)
 
@@ -11,7 +11,7 @@ Requirements from regulations, standards, contracts and specifications as entrie
 ## What it adds
 
 - **Kinds** `requirement` (attributes `number`, `text`, `level`, `source`, `location`, `category`, `status`) and `regulation`.
-- **Relations** `requirement_of` (requirement → regulation) and `satisfies` (any entry → requirement).
+- **Relations** `requirement_of` (requirement → regulation) and `satisfies` (any entry → requirement). The plugin may create `satisfies` links from other entries to its requirements.
 - **Two entries in the import dialog** (New → Import), both with a preview before anything is saved:
   - **Requirements (CSV, Excel).** One requirement per row, from `.csv` (comma, semicolon or tab, also Excel's Windows encoding) or `.xlsx`. Columns are recognised by their names in English and German, e.g. Nr./ID, Titel, Anforderung/Text, Verbindlichkeit/Priorität (Muss/Soll/Kann, MoSCoW, high/medium/low), Quelle, Kapitel/Fundstelle and Kategorie.
   - **Regulation (PDF, Word).**
@@ -27,6 +27,14 @@ Requirements from regulations, standards, contracts and specifications as entrie
 
 A second import of the same source updates the same entries. Slugs come from the source and the number.
 
+## Coverage
+
+- **```coverage block** for pages and whiteboards: what is satisfied, open or changed, with a bar on top. Write `@regulation` or `@process`, optionally with `level: must`.
+- **`requirements.coverage`** gives the same report as Markdown, CSV or JSON. For a process it also lists the steps without a requirement.
+- **`requirements.suggest_links`**: the project's AI proposes which steps of a process satisfy which requirements, each with a short reason. People confirm; with `apply` the `satisfies` links are made.
+- **`requirements.report`** writes the coverage as a page in the *Requirements* folder and updates it on the next call. Print it as PDF for audits.
+- **Changed wording.** When a re-import changes a requirement that something satisfies, the requirement gets status `changed` and keeps `previous_text`, so the links can be checked.
+
 ## Setup
 
 1. A system administrator installs the plugin under **Administration → Plugins**.
@@ -37,4 +45,5 @@ A second import of the same source updates the same entries. Slugs come from the
 
 - `graph:read`: reads existing requirements.
 - `graph:write:requirement,regulation`: creates and updates only these two kinds.
-- `ai:use`: asks the project's AI to read regulations. This counts against the project's monthly AI budget.
+- `docs:write:markdown`: writes the coverage report page.
+- `ai:use`: asks the project's AI to read regulations and to propose links. This counts against the project's monthly AI budget.
