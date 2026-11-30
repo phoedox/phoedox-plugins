@@ -1,0 +1,31 @@
+{
+  "id": "com.phoedox.kiosk",
+  "name": "Wall display",
+  "icon": "monitor-play",
+  "category": "home",
+  "screenshots": [
+    { "file": "screenshots/kiosk.webp", "caption": "A page as a wall display with the clock bar, updating itself" }
+  ],
+  "version": "1.0.0",
+  "hostApi": "1",
+  "description": "Shows one page, board, calendar or whiteboard full screen without the app around it, e.g. on a tablet in the hallway or a TV in the office: it updates live, keeps the screen awake, reloads every few minutes in case the connection was lost and hides the clock bar and the pointer when nobody touches it. Every document gets an \"Open as wall display\" button; ?scale=1.4 enlarges the text, ?refresh=15 sets the reload in minutes.",
+  "engines": { "phoedox": ">=0.1.0 <2.0.0" },
+  "frontend": { "module": "frontend/index.js" },
+  "contributes": {
+    "screens": [{
+      "id": "kiosk",
+      "label": "Wall display",
+      "description": "One page full screen, updating itself",
+      "icon": "monitor-play",
+      "element": "phx-kiosk",
+      "i18n": { "de": { "label": "Wanddisplay", "description": "Eine Seite im Vollbild, aktualisiert sich selbst" } }
+    }],
+    "documentActions": [{
+      "id": "wall-display",
+      "label": "Open as wall display",
+      "icon": "monitor-play",
+      "screen": "kiosk",
+      "i18n": { "de": { "label": "Als Wanddisplay öffnen" } }
+    }]
+  }
+}

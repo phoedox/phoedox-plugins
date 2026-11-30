@@ -1,0 +1,23 @@
+{
+  "setup": [
+    {
+      "method": "POST",
+      "path": "/projects/${project}/documents",
+      "body": {
+        "type": "markdown",
+        "slug": "family-board",
+        "title": "Family board",
+        "category": "Household",
+        "markdown": "Good morning! Here is what is on today.\n\n## This week\n\n| Day | Who | What |\n|---|---|---|\n| Monday | Alex | Paper bin out by 7:00 |\n| Tuesday | Sam | Swimming, bring the green bag |\n| Thursday | Kim | Packaging bin out |\n| Saturday | Everyone | Garden: cut the hedge |\n\n## Shopping list\n\n- [ ] Milk and oat milk\n- [ ] Bread\n- [x] Coffee beans\n- [ ] Batteries (AA) for the smoke alarms\n\n> **Wi-Fi for guests:** network *Maple-Guests*, the card is on the fridge.\n"
+      }
+    }
+  ],
+  "shots": [
+    {
+      "name": "kiosk",
+      "path": "/x/${project}/kiosk/family-board",
+      "caption": "A page as a wall display with the clock bar, updating itself",
+      "wait": 2500
+    }
+  ]
+}
