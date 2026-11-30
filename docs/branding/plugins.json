@@ -273,6 +273,12 @@
   "icon": "list-tree"
  },
  {
+  "id": "floorplan",
+  "name": "Floor plan",
+  "cat": "home",
+  "icon": "land-plot"
+ },
+ {
   "id": "bpmn",
   "name": "Process models",
   "cat": "development",

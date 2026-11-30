@@ -151,7 +151,7 @@ func StatusColor(s string) string {
 	case "ok":
 		return "var(--good,var(--tc-green))"
 	case "warn":
-		return "var(--warn,var(--tc-yellow))"
+		return "var(--signal,var(--tc-yellow))"
 	case "down":
 		return "var(--bad,var(--tc-red))"
 	}

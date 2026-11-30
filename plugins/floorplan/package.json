@@ -1,0 +1,12 @@
+{
+  "name": "@phoedox/plugin-floorplan",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "@types/bun": "1.4.4"
+  }
+}

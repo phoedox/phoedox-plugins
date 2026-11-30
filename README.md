@@ -50,6 +50,7 @@ plugins/ups/
 | [`isms`](plugins/isms/README.md) | ISO 27001 / BSI IT-Grundschutz controls without catalogue texts; MCP `isms.coverage`, `isms.soa` |
 | [`labels`](plugins/labels/README.md) | Printable labels with QR code for Brother QL and Dymo (frontend only) |
 | [`genealogy`](plugins/genealogy/README.md) | Family tree: relatives, places then and now, parishes, sources; ```familytree block; GEDCOM import/export; MCP `genealogy.gaps`, `genealogy.add_family` … |
+| [`floorplan`](plugins/floorplan/README.md) | Floor plans of each floor: rooms, walls, doors, windows, devices, cables, photos, Wi-Fi heat map, 3D, import; live editing in a draft; ```floorplan block; devices `located_in` rooms in the graph; MCP `floorplan.save`, `floorplan.get` |
 | [`gantt`](plugins/gantt/README.md) | ```gantt block: schedules with sections, milestones, progress, dependencies and a board's due cards |
 | [`matrix`](plugins/matrix/README.md) | ```matrix block: weighted decision matrix, other weights, "make it an open decision" |
 | [`calc`](plugins/calc/README.md) | ```calc block: calculator with inputs, formulas and entry attributes |

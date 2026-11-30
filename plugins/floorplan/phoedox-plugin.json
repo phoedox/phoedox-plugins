@@ -3,6 +3,12 @@
   "name": "Floor plan",
   "icon": "land-plot",
   "category": "home",
+  "screenshots": [
+    { "file": "screenshots/plan.webp", "caption": "A floor plan with rooms, walls, doors, windows, cables and devices with their live status" },
+    { "file": "screenshots/3d.webp", "caption": "All floors in 3D with walls, devices and cable routes" },
+    { "file": "screenshots/block.webp", "caption": "One room of the plan in a page, with the live status of its devices" },
+    { "file": "screenshots/editor.webp", "caption": "Drawing the plan in a shared draft: rooms, walls, devices, cables, photos and Wi-Fi measurements" }
+  ],
   "version": "1.0.0",
   "hostApi": "1",
   "description": "Floor plans as documents: rooms, walls with doors and windows, devices, cables, photos and Wi-Fi measurements of one floor, drawn in the browser by several people at once (live draft, review, publish), imported from a picture, a PDF or another floor plan tool, and shown in 3D across floors. Saving a plan keeps the knowledge graph in step: devices located_in the room they stand in, rooms part_of the floor with their area, cables wired_to and powered_by their ends. A ```floorplan block shows a plan or one room with the live status of its devices; publications and the offline copy draw the plan. AI clients read and write plans with floorplan.get and floorplan.save.",

@@ -1,0 +1,495 @@
+{
+  "setup": [
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "floor",
+        "slug": "ground-floor",
+        "name": "Ground floor",
+        "attrs": {
+          "level": 0
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "room",
+        "slug": "living-room",
+        "name": "Living room",
+        "attrs": {}
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "room",
+        "slug": "kitchen",
+        "name": "Kitchen",
+        "attrs": {}
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "room",
+        "slug": "hall",
+        "name": "Hall",
+        "attrs": {}
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "room",
+        "slug": "bathroom",
+        "name": "Bathroom",
+        "attrs": {}
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "router",
+        "slug": "router",
+        "name": "Router",
+        "attrs": {
+          "state": "online"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "device",
+        "slug": "tv",
+        "name": "TV",
+        "attrs": {
+          "state": "online"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "device",
+        "slug": "speaker",
+        "name": "Kitchen speaker",
+        "attrs": {
+          "state": "offline"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "server",
+        "slug": "nas",
+        "name": "NAS",
+        "attrs": {
+          "state": "online"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "device",
+        "slug": "washer",
+        "name": "Washing machine",
+        "attrs": {}
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/documents",
+      "body": {
+        "type": "floorplan",
+        "slug": "ground-floor-plan",
+        "title": "Ground floor",
+        "category": "House",
+        "content": {
+          "description": "The ground floor with the network and the devices in each room.",
+          "floor": "ground-floor",
+          "width": 10000,
+          "height": 7000,
+          "rooms": [
+            {
+              "id": "r1",
+              "name": "Living room",
+              "entity": "living-room",
+              "color": "blue",
+              "points": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  6000,
+                  0
+                ],
+                [
+                  6000,
+                  4500
+                ],
+                [
+                  0,
+                  4500
+                ]
+              ]
+            },
+            {
+              "id": "r2",
+              "name": "Kitchen",
+              "entity": "kitchen",
+              "color": "green",
+              "points": [
+                [
+                  6000,
+                  0
+                ],
+                [
+                  10000,
+                  0
+                ],
+                [
+                  10000,
+                  4500
+                ],
+                [
+                  6000,
+                  4500
+                ]
+              ]
+            },
+            {
+              "id": "r3",
+              "name": "Hall",
+              "entity": "hall",
+              "color": "gray",
+              "points": [
+                [
+                  0,
+                  4500
+                ],
+                [
+                  4000,
+                  4500
+                ],
+                [
+                  4000,
+                  7000
+                ],
+                [
+                  0,
+                  7000
+                ]
+              ]
+            },
+            {
+              "id": "r4",
+              "name": "Bathroom",
+              "entity": "bathroom",
+              "color": "purple",
+              "points": [
+                [
+                  4000,
+                  4500
+                ],
+                [
+                  10000,
+                  4500
+                ],
+                [
+                  10000,
+                  7000
+                ],
+                [
+                  4000,
+                  7000
+                ]
+              ]
+            }
+          ],
+          "walls": [
+            {
+              "id": "w1",
+              "a": [
+                0,
+                0
+              ],
+              "b": [
+                10000,
+                0
+              ],
+              "thickness": 240
+            },
+            {
+              "id": "w2",
+              "a": [
+                10000,
+                0
+              ],
+              "b": [
+                10000,
+                7000
+              ],
+              "thickness": 240
+            },
+            {
+              "id": "w3",
+              "a": [
+                10000,
+                7000
+              ],
+              "b": [
+                0,
+                7000
+              ],
+              "thickness": 240
+            },
+            {
+              "id": "w4",
+              "a": [
+                0,
+                7000
+              ],
+              "b": [
+                0,
+                0
+              ],
+              "thickness": 240
+            },
+            {
+              "id": "w5",
+              "a": [
+                6000,
+                0
+              ],
+              "b": [
+                6000,
+                4500
+              ],
+              "thickness": 115
+            },
+            {
+              "id": "w6",
+              "a": [
+                0,
+                4500
+              ],
+              "b": [
+                10000,
+                4500
+              ],
+              "thickness": 115
+            },
+            {
+              "id": "w7",
+              "a": [
+                4000,
+                4500
+              ],
+              "b": [
+                4000,
+                7000
+              ],
+              "thickness": 115
+            }
+          ],
+          "openings": [
+            {
+              "id": "o1",
+              "wall": "w1",
+              "kind": "window",
+              "offset": 3000,
+              "width": 2000
+            },
+            {
+              "id": "o2",
+              "wall": "w1",
+              "kind": "window",
+              "offset": 8000,
+              "width": 1400
+            },
+            {
+              "id": "o3",
+              "wall": "w6",
+              "kind": "door",
+              "offset": 2000,
+              "width": 900
+            },
+            {
+              "id": "o4",
+              "wall": "w6",
+              "kind": "door",
+              "offset": 7000,
+              "width": 900
+            },
+            {
+              "id": "o5",
+              "wall": "w4",
+              "kind": "door",
+              "offset": 5800,
+              "width": 1000
+            },
+            {
+              "id": "o6",
+              "wall": "w5",
+              "kind": "door",
+              "offset": 3500,
+              "width": 900
+            }
+          ],
+          "devices": [
+            {
+              "id": "d1",
+              "entity": "router",
+              "x": 1200,
+              "y": 5800
+            },
+            {
+              "id": "d2",
+              "entity": "tv",
+              "x": 3000,
+              "y": 600
+            },
+            {
+              "id": "d3",
+              "entity": "nas",
+              "x": 900,
+              "y": 6400
+            },
+            {
+              "id": "d4",
+              "entity": "speaker",
+              "x": 8500,
+              "y": 1200
+            },
+            {
+              "id": "d5",
+              "entity": "washer",
+              "x": 9200,
+              "y": 6200
+            }
+          ],
+          "cables": [
+            {
+              "id": "c1",
+              "kind": "network",
+              "from": "router",
+              "to": "tv",
+              "points": [
+                [
+                  1200,
+                  5800,
+                  300
+                ],
+                [
+                  1200,
+                  4600,
+                  300
+                ],
+                [
+                  300,
+                  4400,
+                  300
+                ],
+                [
+                  300,
+                  600,
+                  300
+                ],
+                [
+                  3000,
+                  600,
+                  300
+                ]
+              ]
+            },
+            {
+              "id": "c2",
+              "kind": "network",
+              "from": "router",
+              "to": "nas",
+              "points": [
+                [
+                  1200,
+                  5800,
+                  300
+                ],
+                [
+                  900,
+                  6400,
+                  300
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/documents",
+      "body": {
+        "type": "markdown",
+        "slug": "kitchen-page",
+        "title": "Kitchen",
+        "category": "House",
+        "markdown": "Devices in the kitchen. The speaker has been offline since the last power cut.\n\n```floorplan\nplan: ground-floor-plan\nroom: Kitchen\n```"
+      }
+    }
+  ],
+  "wait": {
+    "path": "/projects/${project}/entities",
+    "min": 9,
+    "timeout": 30000
+  },
+  "shots": [
+    {
+      "name": "plan",
+      "path": "/p/${project}/d/ground-floor-plan",
+      "caption": "A floor plan with rooms, walls, doors, windows, cables and devices with their live status",
+      "wait": 3000
+    },
+    {
+      "name": "3d",
+      "path": "/p/${project}/d/ground-floor-plan",
+      "caption": "All floors in 3D with walls, devices and cable routes",
+      "actions": [
+        {
+          "click": "phx-plugin-doc button:has-text('3D')"
+        }
+      ],
+      "wait": 4000
+    },
+    {
+      "name": "block",
+      "path": "/p/${project}/d/kitchen-page",
+      "caption": "One room of the plan in a page, with the live status of its devices",
+      "wait": 3000
+    },
+    {
+      "name": "editor",
+      "path": "/p/${project}/d/ground-floor-plan",
+      "caption": "Drawing the plan in a shared draft: rooms, walls, devices, cables, photos and Wi-Fi measurements",
+      "actions": [
+        {
+          "click": "phx-plugin-doc button:has-text('Edit')"
+        }
+      ],
+      "wait": 3000
+    }
+  ]
+}
