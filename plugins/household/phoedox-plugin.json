@@ -1,0 +1,33 @@
+{
+  "id": "com.phoedox.household",
+  "name": "Household",
+  "icon": "washing-machine",
+  "category": "home",
+  "screenshots": [
+    { "file": "screenshots/household.webp", "caption": "Inventory value, warranties and the yearly power cost of the household's appliances" }
+  ],
+  "version": "1.0.0",
+  "hostApi": "1",
+  "description": "A Household tab for each project: inventory value, warranties and the yearly power use and cost of the entries with price, purchase date, warranty or power fields; the electricity price is a project setting. Temporary read-only links to pages for tradespeople, a printable emergency and handover folder from chosen pages and a printable guest Wi-Fi card with a QR code. Reminds the person responsible for an entry (else the project owners) 30 days before its warranty ends. AI clients read the overview with household.overview.",
+  "engines": { "phoedox": ">=0.1.0 <2.0.0" },
+  "backend": { "wasm": "backend.wasm", "memoryMb": 32 },
+  "frontend": { "module": "frontend/index.js" },
+  "contributes": {
+    "tabs": [{
+      "id": "household",
+      "label": "Household",
+      "description": "Inventory, warranties, power cost, access links, emergency folder and guest Wi-Fi",
+      "icon": "house",
+      "element": "phx-household",
+      "i18n": { "de": { "label": "Haushalt", "description": "Inventar, Garantien, Stromkosten, Zugangslinks, Notfallmappe und Gäste-WLAN" } }
+    }],
+    "settings": "schemas/settings.json",
+    "mcpTools": [{
+      "name": "household.overview",
+      "description": "The household overview of the project: entries with price, purchase date, warranty or power fields (slug, name, kind, price, purchaseDate, warrantyUntil, warrantyDays left – negative when expired, power and standby in W, hours in use per day, kwh and cost per year), sorted by yearly power cost, and the totals: value (inventory), kwh, cost, pricePerKwh (the project's electricity price) and expiring (warranties ending within 60 days).",
+      "input": "schemas/overview-input.json"
+    }],
+    "events": ["schedule:every=24h"]
+  },
+  "permissions": ["graph:read", "notify:send"]
+}

@@ -279,6 +279,18 @@
   "icon": "land-plot"
  },
  {
+  "id": "household",
+  "name": "Household",
+  "cat": "home",
+  "icon": "washing-machine"
+ },
+ {
+  "id": "kiosk",
+  "name": "Wall display",
+  "cat": "home",
+  "icon": "monitor-play"
+ },
+ {
   "id": "bpmn",
   "name": "Process models",
   "cat": "development",

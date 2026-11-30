@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "properties": {
+    "power_price": {
+      "type": "number",
+      "title": "Electricity price (€/kWh)",
+      "description": "Used for the yearly power cost of the appliances in the Household tab and the household.overview tool.",
+      "minimum": 0.01,
+      "maximum": 10,
+      "default": 0.35,
+      "x-i18n": {
+        "de": {
+          "title": "Strompreis (€/kWh)",
+          "description": "Für die jährlichen Stromkosten der Geräte im Tab „Haushalt“ und im Werkzeug household.overview."
+        }
+      }
+    }
+  }
+}

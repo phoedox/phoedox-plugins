@@ -1,0 +1,176 @@
+{
+  "setup": [
+    {
+      "method": "PUT",
+      "path": "/projects/${project}/plugins/com.phoedox.household/settings",
+      "body": {
+        "power_price": 0.32
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "appliance",
+        "slug": "fridge",
+        "name": "Fridge-freezer",
+        "attrs": {
+          "price": 899,
+          "purchase_date": "2024-12-20",
+          "warranty_until": "2026-12-20",
+          "power": 28,
+          "hours_per_day": 24
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "appliance",
+        "slug": "washing-machine",
+        "name": "Washing machine",
+        "attrs": {
+          "price": 649,
+          "purchase_date": "2025-05-14",
+          "warranty_until": "2027-05-14",
+          "power": 2000,
+          "standby": 0.5,
+          "hours_per_day": 0.8
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "appliance",
+        "slug": "dishwasher",
+        "name": "Dishwasher",
+        "attrs": {
+          "price": 549,
+          "purchase_date": "2023-03-01",
+          "warranty_until": "2028-03-01",
+          "power": 1800,
+          "standby": 0.5,
+          "hours_per_day": 1
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "appliance",
+        "slug": "dryer",
+        "name": "Heat pump dryer",
+        "attrs": {
+          "price": 799,
+          "purchase_date": "2025-01-10",
+          "warranty_until": "2027-01-10",
+          "power": 800,
+          "standby": 0.5,
+          "hours_per_day": 1.2
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "appliance",
+        "slug": "oven",
+        "name": "Oven",
+        "attrs": {
+          "price": 479,
+          "purchase_date": "2022-09-03",
+          "warranty_until": "2024-09-03",
+          "power": 3000,
+          "hours_per_day": 0.4,
+          "standby": 1
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "device",
+        "slug": "tv",
+        "name": "Living room TV",
+        "attrs": {
+          "price": 1199,
+          "purchase_date": "2023-11-24",
+          "warranty_until": "2025-11-24"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "device",
+        "slug": "laptop",
+        "name": "Family laptop",
+        "attrs": {
+          "price": 1049,
+          "purchase_date": "2025-08-02",
+          "warranty_until": "2027-08-02"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "router",
+        "slug": "router",
+        "name": "Router",
+        "attrs": {
+          
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/documents",
+      "body": {
+        "type": "markdown",
+        "slug": "emergency-contacts",
+        "title": "Emergency contacts",
+        "category": "Emergency",
+        "markdown": "| Who | Number |\n|---|---|\n| Plumber (Miller & Sons) | 0123 456 789 |\n| Electrician | 0123 987 654 |\n| Neighbours (spare key) | 0123 111 222 |\n\nEmergency services: **112**"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/documents",
+      "body": {
+        "type": "markdown",
+        "slug": "shut-off-valves",
+        "title": "Main shut-off valves and fuses",
+        "category": "Emergency",
+        "markdown": "- **Water:** basement, utility room, left of the heating, blue lever.\n- **Gas:** basement, behind the boiler, yellow handle.\n- **Fuse box:** hall, behind the coat rack. Circuit 7 is the kitchen."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/documents",
+      "body": {
+        "type": "markdown",
+        "slug": "waste-collection",
+        "title": "Waste collection",
+        "category": "Household",
+        "markdown": "- Paper: every other Monday\n- Packaging: Thursday\n- Residual waste: every other Friday"
+      }
+    }
+  ],
+  "shots": [
+    {
+      "name": "household",
+      "path": "/p/${project}/t/household",
+      "caption": "Inventory value, warranties and the yearly power cost of the household's appliances",
+      "wait": 2500
+    }
+  ]
+}
