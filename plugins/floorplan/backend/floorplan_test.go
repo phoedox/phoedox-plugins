@@ -235,9 +235,9 @@ func TestSync(t *testing.T) {
 func TestBlockAndRender(t *testing.T) {
 	g := house()
 	fp := Floorplan{Width: 6000, Height: 3000, Image: "IMG1", ImageWidth: 6000,
-		Rooms:   []Room{{ID: "r1", Name: "Küche", Entity: "kueche", Points: [][2]float64{{0, 0}, {4000, 0}, {4000, 3000}, {0, 3000}}}},
-		Devices: []Device{{ID: "d1", Entity: "drucker", X: 1000, Y: 1000}, {ID: "d2", Entity: "fritzbox", X: 5000, Y: 1000}},
-		Walls:   []Wall{{ID: "w1", A: [2]float64{0, 0}, B: [2]float64{4000, 0}, Thickness: 120}},
+		Rooms:    []Room{{ID: "r1", Name: "Küche", Entity: "kueche", Points: [][2]float64{{0, 0}, {4000, 0}, {4000, 3000}, {0, 3000}}}},
+		Devices:  []Device{{ID: "d1", Entity: "drucker", X: 1000, Y: 1000}, {ID: "d2", Entity: "fritzbox", X: 5000, Y: 1000}},
+		Walls:    []Wall{{ID: "w1", A: [2]float64{0, 0}, B: [2]float64{4000, 0}, Thickness: 120}},
 		Openings: []Opening{{ID: "o1", Wall: "w1", Kind: "window", Offset: 2000, Width: 1200}}}
 	g.docs["eg"] = pdk.Doc{Slug: "eg", Type: "floorplan", Title: "Erdgeschoss", Content: plan(t, fp)}
 	g.docs["page"] = pdk.Doc{Slug: "page", Type: "markdown"}
