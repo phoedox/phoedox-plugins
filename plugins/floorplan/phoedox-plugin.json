@@ -1,0 +1,44 @@
+{
+  "id": "com.phoedox.floorplan",
+  "name": "Floor plan",
+  "icon": "land-plot",
+  "category": "home",
+  "version": "1.0.0",
+  "hostApi": "1",
+  "description": "Floor plans as documents: rooms, walls with doors and windows, devices, cables, photos and Wi-Fi measurements of one floor, drawn in the browser by several people at once (live draft, review, publish), imported from a picture, a PDF or another floor plan tool, and shown in 3D across floors. Saving a plan keeps the knowledge graph in step: devices located_in the room they stand in, rooms part_of the floor with their area, cables wired_to and powered_by their ends. A ```floorplan block shows a plan or one room with the live status of its devices; publications and the offline copy draw the plan. AI clients read and write plans with floorplan.get and floorplan.save.",
+  "engines": { "phoedox": ">=0.1.0 <2.0.0" },
+  "backend": { "wasm": "backend.wasm", "memoryMb": 64 },
+  "frontend": { "module": "frontend/index.js" },
+  "contributes": {
+    "documentTypes": [{
+      "id": "floorplan",
+      "label": "Floor plan",
+      "description": "Rooms, walls, devices and cables of one floor",
+      "icon": "land-plot",
+      "element": "phx-floorplan",
+      "wide": true,
+      "drafts": true,
+      "i18n": { "de": { "label": "Grundriss", "description": "Räume, Wände, Geräte und Kabel eines Stockwerks" } }
+    }],
+    "blocks": [{
+      "id": "floorplan",
+      "label": "Floor plan",
+      "icon": "land-plot",
+      "element": "phx-floorplan-block",
+      "board": true,
+      "live": true,
+      "size": { "w": 560, "h": 420 },
+      "example": "plan: ground-floor\nroom: Kitchen"
+    }],
+    "mcpTools": [{
+      "name": "floorplan.save",
+      "description": "Create (title, category) or replace (document) a floor plan: the whole plan in millimetres – width, height, floor (slug of a floor entry), rooms (id, name, entity slug of a room entry, points [[x,y],…] clockwise, color), devices (id, entity, x, y), walls (id, a [x,y], b [x,y], thickness, height), openings (id, wall, kind door|window, offset from the wall's start to the centre, width), cables (id, kind network|power|coax|other, points [[x,y,height],…], from, to), photos (id, file, x, y, caption). Read it first with floorplan.get when replacing, and create the room and device entries first. Saving puts devices into their rooms in the graph; with an open draft the change goes into the draft.",
+      "input": "schemas/save-input.json"
+    }, {
+      "name": "floorplan.get",
+      "description": "A floor plan with its rooms (area in m², the devices standing in each) and the devices outside every room.",
+      "input": "schemas/get-input.json"
+    }]
+  },
+  "permissions": ["graph:read", "graph:write:room", "graph:link", "docs:read", "docs:write:floorplan"]
+}

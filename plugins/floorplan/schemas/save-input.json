@@ -1,0 +1,39 @@
+{
+  "type": "object",
+  "required": ["floorplan"],
+  "properties": {
+    "document": { "type": "string", "description": "Slug or id of the plan to replace; empty creates a new one" },
+    "title": { "type": "string", "description": "Title of a new plan, e.g. Ground floor" },
+    "category": { "type": "string", "description": "Folder of a new plan" },
+    "floorplan": {
+      "type": "object",
+      "description": "The whole plan in millimetres",
+      "properties": {
+        "description": { "type": "string" },
+        "floor": { "type": "string", "description": "Slug of the floor entry the rooms are part of" },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "image": { "type": "string", "description": "Project file id of a background picture" },
+        "imageWidth": { "type": "number", "description": "Width of the background in millimetres" },
+        "rooms": { "type": "array", "items": { "type": "object", "required": ["id", "points"], "properties": {
+          "id": { "type": "string" }, "name": { "type": "string" }, "entity": { "type": "string" },
+          "color": { "type": "string", "enum": ["", "gray", "red", "orange", "yellow", "green", "blue", "purple", "pink"] },
+          "points": { "type": "array", "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 } } } } },
+        "devices": { "type": "array", "items": { "type": "object", "required": ["id", "entity", "x", "y"], "properties": {
+          "id": { "type": "string" }, "entity": { "type": "string" }, "x": { "type": "number" }, "y": { "type": "number" } } } },
+        "walls": { "type": "array", "items": { "type": "object", "required": ["id", "a", "b"], "properties": {
+          "id": { "type": "string" }, "a": { "type": "array", "items": { "type": "number" } }, "b": { "type": "array", "items": { "type": "number" } },
+          "thickness": { "type": "number" }, "height": { "type": "number" } } } },
+        "openings": { "type": "array", "items": { "type": "object", "required": ["id", "wall", "kind", "offset", "width"], "properties": {
+          "id": { "type": "string" }, "wall": { "type": "string" }, "kind": { "type": "string", "enum": ["door", "window"] },
+          "offset": { "type": "number" }, "width": { "type": "number" } } } },
+        "cables": { "type": "array", "items": { "type": "object", "required": ["id", "points"], "properties": {
+          "id": { "type": "string" }, "kind": { "type": "string", "enum": ["network", "power", "coax", "other"] }, "label": { "type": "string" },
+          "points": { "type": "array", "items": { "type": "array", "items": { "type": "number" } } },
+          "from": { "type": "string" }, "to": { "type": "string" }, "entity": { "type": "string" } } } },
+        "photos": { "type": "array", "items": { "type": "object", "required": ["id", "file", "x", "y"], "properties": {
+          "id": { "type": "string" }, "file": { "type": "string" }, "x": { "type": "number" }, "y": { "type": "number" }, "caption": { "type": "string" } } } }
+      }
+    }
+  }
+}

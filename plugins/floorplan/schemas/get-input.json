@@ -1,0 +1,7 @@
+{
+  "type": "object",
+  "required": ["document"],
+  "properties": {
+    "document": { "type": "string", "description": "The floor plan's slug or id" }
+  }
+}
