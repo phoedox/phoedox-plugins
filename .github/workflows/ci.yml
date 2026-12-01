@@ -12,4 +12,5 @@ jobs:
       - run: test -z "$(gofmt -l .)"
       - run: go test ./...
       - name: Build backends
-        run: for d in plugins/*/backend; do GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -o "$d/../backend.wasm" "./$d"; done
+        # One build per plugin, four at a time.
+        run: ls -d plugins/*/backend | xargs -P 4 -I{} sh -c 'GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -o "{}/../backend.wasm" "./{}"' 
