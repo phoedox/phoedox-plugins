@@ -66,3 +66,22 @@ func TestSVG(t *testing.T) {
 		t.Error("empty schedule")
 	}
 }
+
+// Dependencies always end in an arrow that points right, into the start of
+// the next bar – also when it starts right when the previous one ends.
+func TestDepPathEntersFromLeft(t *testing.T) {
+	// Room between the bars: one turn in the gap.
+	if d := depPath(100, 20, 200, 46); !strings.Contains(d, "M100.0 20.0 H192.0 V46.0 H198.0") {
+		t.Fatalf("with room: %s", d)
+	}
+	// Starts right when the first ends: round the border between the rows,
+	// back left of the bar, in from the left.
+	d := depPath(150, 20, 150, 46)
+	if !strings.Contains(d, "M150.0 20.0 H158.0 V33.0 H142.0 V46.0 H148.0") {
+		t.Fatalf("back to back: %s", d)
+	}
+	// Upwards (the next item is in an earlier row).
+	if d := depPath(150, 46, 150, 20); !strings.Contains(d, "V33.0 H142.0 V20.0 H148.0") {
+		t.Fatalf("upwards: %s", d)
+	}
+}

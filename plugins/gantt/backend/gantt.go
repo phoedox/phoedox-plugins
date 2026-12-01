@@ -443,8 +443,7 @@ func SVG(g *Gantt, width int, locale string, now time.Time) string {
 			if !ok {
 				continue
 			}
-			mx := math.Max(from.x1+6, to.x0-8)
-			fmt.Fprintf(&sb, `<path d="M%.1f %.1f H%.1f V%.1f H%.1f" fill="none" style="stroke:var(--muted)" stroke-width="1.2" marker-end="url(#ga)"/>`, from.x1, from.y, mx, to.y, to.x0-2)
+			sb.WriteString(depPath(from.x1, from.y, to.x0, to.y))
 		}
 	}
 	if g.Today && !now.Before(a) && !now.After(b) {
@@ -468,4 +467,24 @@ func text(locale, key string) string {
 func sortedProblems(ps []Problem) []Problem {
 	sort.SliceStable(ps, func(i, j int) bool { return ps[i].Line < ps[j].Line })
 	return ps
+}
+
+// depPath draws a dependency from the end of one bar (x1, y1) to the start of
+// another (x0, y0); the arrow always enters the bar from the left. With room
+// between them the line turns once in the gap; when the next item starts
+// right when (or before) the first ends, it goes round: out to the right,
+// along the border between the rows, back left of the bar, and in from there.
+func depPath(x1, y1, x0, y0 float64) string {
+	const gap = 8.0
+	var d string
+	if x0-x1 >= 2*gap {
+		d = fmt.Sprintf("M%.1f %.1f H%.1f V%.1f H%.1f", x1, y1, x0-gap, y0, x0-2)
+	} else {
+		mid := y0 - rowH/2
+		if y0 < y1 {
+			mid = y0 + rowH/2
+		}
+		d = fmt.Sprintf("M%.1f %.1f H%.1f V%.1f H%.1f V%.1f H%.1f", x1, y1, x1+gap, mid, x0-gap, y0, x0-2)
+	}
+	return `<path d="` + d + `" fill="none" style="stroke:var(--muted)" stroke-width="1.2" marker-end="url(#ga)"/>`
 }
