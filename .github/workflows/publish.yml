@@ -20,10 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     environment: store
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: SDK next to this repository (frontend imports @phoedox/sdk)
         run: git clone --depth 1 https://github.com/phoedox/phoedox-sdk.git ../phoedox-sdk
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with: { go-version-file: go.mod }
       - uses: oven-sh/setup-bun@v2
       - name: SDK's JS dependencies (lit) for building frontends
