@@ -29,7 +29,7 @@ const P = [
   ["github", "GitHub", "development", "git-pull-request"], ["gitlab", "GitLab", "development", "git-merge"],
   ["gdpr", "GDPR records", "records", "scroll-text"], ["isms", "ISMS controls", "records", "shield-check"], ["paperless", "Paperless-ngx", "records", "file-text"], ["labels", "Labels", "records", "qr-code"], ["genealogy", "Family tree", "records", "git-fork"],
   ["gantt", "Schedule", "blocks", "chart-gantt"], ["calc", "Calculator", "blocks", "calculator"], ["matrix", "Decision matrix", "blocks", "grid-3x3"],
-  ["poll", "Poll", "blocks", "vote"], ["quiz", "Quiz", "blocks", "graduation-cap"], ["mindmap", "Mind map", "blocks", "brain-circuit", "network"],
+  ["poll", "Poll", "blocks", "vote"], ["quiz", "Quiz", "blocks", "graduation-cap"], ["mindmap", "Mind map", "blocks", "brain-circuit", "network"], ["timeline", "Timeline", "blocks", "milestone"],
   ["rack", "Rack", "blocks", "server"], ["tree", "Tree", "blocks", "list-tree"], ["floorplan", "Floor plan", "home", "land-plot"], ["household", "Household", "home", "washing-machine"], ["kiosk", "Wall display", "home", "monitor-play"],
   ["bpmn", "Process models", "development", "workflow"], ["requirements", "Requirements", "records", "list-checks"],
 ];

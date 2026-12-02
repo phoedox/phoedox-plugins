@@ -57,6 +57,7 @@ plugins/ups/
 | [`matrix`](plugins/matrix/README.md) | ```matrix block: weighted decision matrix, other weights, "make it an open decision" |
 | [`calc`](plugins/calc/README.md) | ```calc block: calculator with inputs, formulas and entry attributes |
 | [`mindmap`](plugins/mindmap/README.md) | ```mindmap block: mind map from an outline, collapsible, copy for a whiteboard |
+| [`timeline`](plugins/timeline/README.md) | ```timeline block: dated events and ranges, vertical by year or month or on a horizontal axis, with links and colours |
 | [`poll`](plugins/poll/README.md) | ```poll block: readers vote, counts for everyone (never who); live on whiteboards |
 | [`quiz`](plugins/quiz/README.md) | ```quiz block: questions with right/wrong answers and flashcards, kept per reader |
 
