@@ -2,7 +2,11 @@
 
 package main
 
-import "github.com/phoedox/phoedox-sdk/go/pdk"
+import (
+	"time"
+
+	"github.com/phoedox/phoedox-sdk/go/pdk"
+)
 
 func main() {}
 
@@ -17,6 +21,19 @@ func render(in pdk.BlockRender) (pdk.BlockResult, error) {
 	}
 	if tl == nil {
 		return out, nil
+	}
+	if kinds := tl.Kinds(); len(kinds) > 0 {
+		// from: lines read today's dates of the graph (ADR-0105).
+		g, err := pdk.Graph.Subgraph(kinds...)
+		if err != nil {
+			out.Problems = append(out.Problems, pdk.BlockProblem{Line: tl.Sources[0].Line, Message: "the knowledge graph cannot be read: " + err.Error(), Severity: "error"})
+			return out, nil
+		}
+		entries := make([]GraphEntry, 0, len(g.Entities))
+		for _, e := range g.Entities {
+			entries = append(entries, GraphEntry{Kind: e.Kind, Slug: e.Slug, Name: e.Name, Attrs: e.Attrs})
+		}
+		Expand(tl, entries, time.Now().UTC())
 	}
 	width := in.Width
 	if width <= 0 {

@@ -3,6 +3,7 @@ package main
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 const sample = `title: Our house
@@ -110,5 +111,76 @@ func TestSVG(t *testing.T) {
 	x, _ := Parse("2024 <script>alert(1)</script>")
 	if s := SVG(x, 720, "en"); strings.Contains(s, "<script") {
 		t.Error("title not escaped")
+	}
+}
+
+func TestFromGraph(t *testing.T) {
+	entries := []GraphEntry{
+		{Kind: "contract", Slug: "fibre", Name: "Fibre contract", Attrs: map[string]any{"start": "2022-09-01", "end": "2026-08-31", "cancel_by": "2026-05-31", "provider": "Netco", "price": 39.9}},
+		{Kind: "contract", Slug: "power", Name: "Power", Attrs: map[string]any{"start": "2023-01-01T00:00:00Z"}},
+		{Kind: "device", Slug: "nas", Name: "NAS", Attrs: map[string]any{"warranty_until": "2027-03", "bought": "2024-03-02"}},
+		{Kind: "room", Slug: "kitchen", Name: "Kitchen", Attrs: map[string]any{"painted": "2020-04-01"}},
+	}
+	today := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC)
+
+	// a kind: every date attribute; an attribute: just that one, with a colour
+	tl, ps := Parse("from: contract\nfrom: device.warranty_until [red]\n2019-05 Moved in")
+	if c, _ := Parse("from: contract.cancel_by [red], device [orange], room"); c.Sources[0].Color != "red" || c.Sources[0].Attr != "cancel_by" || c.Sources[1].Color != "orange" || c.Sources[2].Color != "" {
+		t.Fatalf("colours per source: %+v", c.Sources)
+	}
+	if len(ps) > 0 {
+		t.Fatal(ps)
+	}
+	Expand(tl, entries, today)
+	got := []string{}
+	for _, e := range tl.Events {
+		got = append(got, e.Title+"@"+e.Entry)
+	}
+	want := "Moved in@|Fibre contract – start@fibre|Power – start@power|Fibre contract – cancel by@fibre|Fibre contract – end@fibre|NAS – warranty until@nas"
+	if strings.Join(got, "|") != want {
+		t.Fatalf("events:\n%s\nwant\n%s", strings.Join(got, "|"), want)
+	}
+	if tl.Events[len(tl.Events)-1].Color != "red" || tl.Events[len(tl.Events)-1].From.Prec != 2 {
+		t.Fatalf("attribute event: %+v", tl.Events[len(tl.Events)-1])
+	}
+
+	// a range from two attributes; only future
+	tl, _ = Parse("only: future\nfrom: contract.start .. contract.end, device")
+	Expand(tl, entries, today)
+	got = got[:0]
+	for _, e := range tl.Events {
+		got = append(got, e.Title)
+	}
+	if strings.Join(got, "|") != "Fibre contract|NAS – warranty until" {
+		t.Fatalf("range/future: %v", got)
+	}
+	if tl.Events[0].To == nil || tl.Events[0].To.Y != 2026 {
+		t.Fatalf("range: %+v", tl.Events[0])
+	}
+
+	// nothing found: a picture that says so, no error
+	tl, ps = Parse("from: car\nlayout: horizontal")
+	if len(ps) > 0 {
+		t.Fatal(ps)
+	}
+	Expand(tl, entries, today)
+	if s := SVG(tl, 600, "de"); !strings.Contains(s, "Keine Daten") {
+		t.Fatal(s)
+	}
+	if k := tl.Kinds(); len(k) != 1 || k[0] != "car" {
+		t.Fatal(k)
+	}
+}
+
+func TestFromProblems(t *testing.T) {
+	for src, want := range map[string]string{
+		"from: contract.start .. device.end": "same kind",
+		"from: contract..":                   "same kind",
+		"from: a.b.c":                        "from takes",
+		"only: soon\nfrom: contract":         "future or past",
+	} {
+		if _, ps := Parse(src); len(ps) == 0 || !strings.Contains(ps[0].Message, want) {
+			t.Errorf("%q: %v", src, ps)
+		}
 	}
 }

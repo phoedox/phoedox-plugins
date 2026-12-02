@@ -2,7 +2,7 @@
 
 # Timeline
 
-`com.phoedox.timeline` · version 1.0.0
+`com.phoedox.timeline` · version 1.1.0
 
 ![A vertical timeline grouped by year, with ranges, colours and descriptions](screenshots/timeline.webp)
 
@@ -22,6 +22,14 @@ A ```timeline block for pages and whiteboards: dated events, one per line, with 
   - Ranges: `2021-03 – 2021-06`, `2021-03 - 2021-06`, `2021..2023`, `2022-09 – today` (also `heute`).
   - A colour at the end: `[blue]`, `[green]`, `[orange]`, `[purple]`, `[pink]`, `[red]`, `[yellow]`, `[gray]`.
 - Indented lines below an event are its description (Markdown, `@entry`, `[[page]]`).
+- **Dates from the knowledge graph** (ADR-0105), as option lines at the top:
+  - `from: contract` – every date attribute of the entries of that kind;
+  - `from: device.warranty_until` – exactly that attribute;
+  - `from: contract.start .. contract.end` – one range per entry from two attributes;
+  - several sources separated by commas or in several `from:` lines; a colour after a source
+    (`contract.cancel_by [red]`) applies to its events; `only: future` or `only: past` limits the graph's events.
+  - Events are titled "<entry> – <attribute>" and link to the entry; an attribute counts as a date
+    when its value is an ISO date (`2024-05-17`, `2024-05`). Manual lines can follow.
 - Empty lines and lines starting with `#` are skipped. At most 300 events.
 
 ## Example
@@ -37,6 +45,15 @@ title: Our house
 ```
 `````
 
+`````markdown
+```timeline
+title: What is due
+only: future
+from: contract.cancel_by [red], device.warranty_until
+from: contract.start .. contract.end [purple]
+```
+`````
+
 ## Permissions
 
-None.
+- `graph:read` – to read the dates of the entries named in `from:` lines.

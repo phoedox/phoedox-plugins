@@ -56,6 +56,16 @@ type Event struct {
 	Color  string
 	Line   int
 	Number int // order in the source, for stable sorting
+	// Entry is the slug of the graph entry the event comes from (ADR-0105).
+	Entry string
+}
+
+// Source is one part of a from: line: every date attribute of a kind, one
+// attribute, or a range from two attributes of the same kind (ADR-0105).
+type Source struct {
+	Kind, Attr, End string
+	Color           string
+	Line            int
 }
 
 // Timeline is a parsed block.
@@ -65,6 +75,9 @@ type Timeline struct {
 	Group  string // year | month | none
 	Order  string // asc | desc
 	Events []Event
+	// Sources are the from: lines; Only limits their events (future | past).
+	Sources []Source
+	Only    string
 }
 
 // Problem is a finding in the source; Line counts from 1.
@@ -76,7 +89,8 @@ type Problem struct {
 const dateRe = `(\d{4}-\d{2}-\d{2}|\d{4}-\d{2}|\d{1,2}\.\d{1,2}\.\d{4}|\d{1,2}\.\d{4}|\d{4})`
 
 var (
-	optionRe = regexp.MustCompile(`^(title|layout|group|order)\s*:\s*(.*)$`)
+	optionRe = regexp.MustCompile(`^(title|layout|group|order|from|only)\s*:\s*(.*)$`)
+	identRe  = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
 	eventRe  = regexp.MustCompile(`^` + dateRe + `(?:\s*(?:–|—|-|\.\.|bis|to)\s*(` + dateRe[1:len(dateRe)-1] + `|today|heute|now|jetzt))?(?:\s*[:|]\s*|\s+)(.+)$`)
 	colorRe  = regexp.MustCompile(`\s*\[(\w+)\]\s*$`)
 	escaper  = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&#39;")
@@ -169,6 +183,15 @@ func Parse(src string) (*Timeline, []Problem) {
 					} else if v != "oldest" && v != "asc" {
 						problems = append(problems, Problem{i + 1, "order is oldest or newest"})
 					}
+				case "only":
+					if v != "future" && v != "past" {
+						problems = append(problems, Problem{i + 1, "only is future or past"})
+					}
+					tl.Only = v
+				case "from":
+					src, p := parseFrom(strings.TrimSpace(m[2]), i+1)
+					tl.Sources = append(tl.Sources, src...)
+					problems = append(problems, p...)
 				}
 				continue
 			}
@@ -218,12 +241,161 @@ func Parse(src string) (*Timeline, []Problem) {
 		tl.Events = append(tl.Events, ev)
 		cur = &tl.Events[len(tl.Events)-1]
 	}
-	if len(tl.Events) == 0 && len(problems) == 0 {
+	if len(tl.Events) == 0 && len(tl.Sources) == 0 && len(problems) == 0 {
 		problems = append(problems, Problem{1, "the timeline has no events"})
 	}
 	if len(problems) > 0 {
 		return nil, problems
 	}
+	sortEvents(tl)
+	return tl, nil
+}
+
+// parseFrom reads "contract [blue], device.warranty_until, contract.start .. contract.end [red]";
+// a colour belongs to the source it follows.
+func parseFrom(s string, line int) ([]Source, []Problem) {
+	var out []Source
+	bad := func(part string) []Problem {
+		return []Problem{{line, "from takes kinds (contract), attributes (contract.cancel_by) or ranges (contract.start .. contract.end), not " + part}}
+	}
+	for _, part := range strings.Split(s, ",") {
+		part = strings.TrimSpace(part)
+		color := ""
+		if c := colorRe.FindStringSubmatch(part); c != nil && contains(Colors, strings.ToLower(c[1])) {
+			color = strings.ToLower(c[1])
+			part = strings.TrimSpace(part[:len(part)-len(c[0])])
+		}
+		if part == "" {
+			continue
+		}
+		src := Source{Color: color, Line: line}
+		a, b, isRange := strings.Cut(part, "..")
+		first := strings.Split(strings.TrimSpace(a), ".")
+		if len(first) > 2 || !identRe.MatchString(strings.ToLower(first[0])) {
+			return nil, bad(part)
+		}
+		src.Kind = strings.ToLower(first[0])
+		if len(first) == 2 {
+			src.Attr = first[1]
+		}
+		if isRange {
+			second := strings.Split(strings.TrimSpace(b), ".")
+			if src.Attr == "" || len(second) != 2 || strings.ToLower(second[0]) != src.Kind || second[1] == "" {
+				return nil, []Problem{{line, "a range takes two attributes of the same kind: contract.start .. contract.end"}}
+			}
+			src.End = second[1]
+		}
+		out = append(out, src)
+	}
+	if len(out) == 0 {
+		return nil, bad(s)
+	}
+	return out, nil
+}
+
+// Kinds are the kinds the from: lines read.
+func (tl *Timeline) Kinds() []string {
+	var out []string
+	for _, s := range tl.Sources {
+		if !contains(out, s.Kind) {
+			out = append(out, s.Kind)
+		}
+	}
+	return out
+}
+
+// GraphEntry is what Expand needs of an entry of the knowledge graph.
+type GraphEntry struct {
+	Kind, Slug, Name string
+	Attrs            map[string]any
+}
+
+var isoRe = regexp.MustCompile(`^(\d{4})-(\d{2})(?:-(\d{2}))?(?:[T ].*)?$`)
+
+// AttrDate reads an attribute value as a date: an ISO date or month,
+// optionally with a time.
+func AttrDate(v any) (Date, bool) {
+	s, ok := v.(string)
+	if !ok {
+		return Date{}, false
+	}
+	m := isoRe.FindStringSubmatch(strings.TrimSpace(s))
+	if m == nil {
+		return Date{}, false
+	}
+	if m[3] == "" {
+		return ParseDate(m[1] + "-" + m[2])
+	}
+	return ParseDate(m[1] + "-" + m[2] + "-" + m[3])
+}
+
+// AttrLabel turns an attribute name into words: cancel_by -> cancel by.
+func AttrLabel(attr string) string {
+	return strings.TrimSpace(strings.NewReplacer("_", " ", "-", " ").Replace(attr))
+}
+
+// Expand adds the events of the from: lines (ADR-0105) and sorts again;
+// today decides only: future / past. It stops at MaxEvents.
+func Expand(tl *Timeline, entries []GraphEntry, today time.Time) {
+	day := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, time.UTC)
+	keep := func(d Date, end *Date) bool {
+		last := d.End()
+		if end != nil {
+			last = end.End()
+		}
+		switch tl.Only {
+		case "future":
+			return !last.Before(day)
+		case "past":
+			return d.Start().Before(day)
+		}
+		return true
+	}
+	seen := map[string]bool{}
+	add := func(e Event) {
+		if len(tl.Events) < MaxEvents {
+			tl.Events = append(tl.Events, e)
+		}
+	}
+	for _, src := range tl.Sources {
+		for _, en := range entries {
+			if !strings.EqualFold(en.Kind, src.Kind) {
+				continue
+			}
+			attrs := []string{src.Attr}
+			if src.Attr == "" {
+				attrs = attrs[:0]
+				for k := range en.Attrs {
+					attrs = append(attrs, k)
+				}
+				sort.Strings(attrs)
+			}
+			for _, a := range attrs {
+				d, ok := AttrDate(en.Attrs[a])
+				if !ok {
+					continue
+				}
+				key := en.Slug + "\x00" + a
+				ev := Event{From: d, Title: en.Name + " – " + AttrLabel(a), Color: src.Color, Line: src.Line, Entry: en.Slug, Number: MaxEvents + len(tl.Events)}
+				if src.End != "" {
+					if to, ok := AttrDate(en.Attrs[src.End]); ok && !to.End().Before(d.Start()) {
+						ev.To = &to
+						ev.Title = en.Name
+						key += "\x00" + src.End
+					}
+				}
+				if seen[key] || !keep(ev.From, ev.To) {
+					continue
+				}
+				seen[key] = true
+				add(ev)
+			}
+		}
+	}
+	sortEvents(tl)
+}
+
+func sortEvents(tl *Timeline) {
 	sort.SliceStable(tl.Events, func(i, j int) bool {
 		a, b := tl.Events[i].From.Start(), tl.Events[j].From.Start()
 		if tl.Order == "desc" {
@@ -231,7 +403,6 @@ func Parse(src string) (*Timeline, []Problem) {
 		}
 		return a.Before(b)
 	})
-	return tl, nil
 }
 
 func contains(list []string, s string) bool {
@@ -370,6 +541,16 @@ func color(e Event) string {
 
 // SVG draws the timeline; width is the space available.
 func SVG(tl *Timeline, width int, locale string) string {
+	if len(tl.Events) == 0 {
+		// from: lines that found no dates (ADR-0105).
+		msg := "No dates found in the knowledge graph."
+		if lang(locale) == "de" {
+			msg = "Keine Daten im Wissensgraphen gefunden."
+		}
+		w := float64(max(width, 320))
+		return fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %s 40" width="%s" height="40" role="img" aria-label="%s" style="font-family:var(--font-body,system-ui,sans-serif);max-width:100%%;height:auto"><text x="0" y="24" style="font-size:13px;fill:var(--muted)">%s</text></svg>`,
+			num(w), num(w), escaper.Replace(ariaLabel(tl, locale)), escaper.Replace(msg))
+	}
 	if tl.Layout == "horizontal" {
 		return horizontal(tl, width, locale)
 	}

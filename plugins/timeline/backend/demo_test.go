@@ -44,11 +44,11 @@ func TestDemoData(t *testing.T) {
 			}
 		}
 	}
-	if len(srcs) != 2 {
+	if len(srcs) != 3 {
 		t.Fatalf("%d timeline blocks in shots.json", len(srcs))
 	}
 	for _, src := range srcs {
-		if tl, ps := Parse(src); len(ps) > 0 || len(tl.Events) < 5 {
+		if tl, ps := Parse(src); len(ps) > 0 || (len(tl.Events) < 5 && len(tl.Sources) < 2) {
 			t.Fatalf("%v\n%s", ps, src)
 		}
 	}

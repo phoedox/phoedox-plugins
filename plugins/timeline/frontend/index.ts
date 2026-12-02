@@ -10,14 +10,22 @@ import { css, definePlugin, html, PhxElement } from "@phoedox/sdk";
  */
 
 export interface TLDate { y: number; m: number; d: number; prec: 1 | 2 | 3 }
-export interface TLEvent { from: TLDate; to?: TLDate; open: boolean; title: string; text: string; color: string; line: number }
-export interface Timeline { title: string; layout: "vertical" | "horizontal"; group: "year" | "month" | "none"; order: "asc" | "desc"; events: TLEvent[] }
+export interface TLEvent { from: TLDate; to?: TLDate; open: boolean; title: string; text: string; color: string; line: number; entry?: string }
+/** A from: source (ADR-0105): every date attribute of a kind, one attribute, or a range of two. */
+export interface TLSource { kind: string; attr: string; end: string; color: string; line: number }
+export interface Timeline {
+  title: string; layout: "vertical" | "horizontal"; group: "year" | "month" | "none"; order: "asc" | "desc"; events: TLEvent[];
+  sources: TLSource[]; only: "" | "future" | "past";
+}
+export interface GraphEntry { kind: string; slug: string; name: string; attrs: Record<string, unknown> }
 export interface Problem { line: number; key: TextKey; params?: Record<string, string | number> }
 
 export const MAX_EVENTS = 300;
 export const COLORS = ["blue", "green", "orange", "purple", "pink", "red", "yellow", "gray"];
 const DATE = String.raw`(\d{4}-\d{2}-\d{2}|\d{4}-\d{2}|\d{1,2}\.\d{1,2}\.\d{4}|\d{1,2}\.\d{4}|\d{4})`;
-const optionRe = /^(title|layout|group|order)\s*:\s*(.*)$/;
+const optionRe = /^(title|layout|group|order|from|only)\s*:\s*(.*)$/;
+const identRe = /^[a-z][a-z0-9_-]*$/;
+const isoRe = /^(\d{4})-(\d{2})(?:-(\d{2}))?(?:[T ].*)?$/;
 const eventRe = new RegExp(String.raw`^${DATE}(?:\s*(?:–|—|-|\.\.|bis|to)\s*(${DATE.slice(1, -1)}|today|heute|now|jetzt))?(?:\s*[:|]\s*|\s+)(.+)$`);
 const colorRe = /\s*\[(\w+)\]\s*$/;
 
@@ -42,7 +50,7 @@ export function parseDate(s: string): TLDate | undefined {
 }
 
 export function parseTimeline(src: string): { model?: Timeline; problems: Problem[] } {
-  const tl: Timeline = { title: "", layout: "vertical", group: "year", order: "asc", events: [] };
+  const tl: Timeline = { title: "", layout: "vertical", group: "year", order: "asc", events: [], sources: [], only: "" };
   const problems: Problem[] = [];
   let cur: TLEvent | undefined;
   let started = false;
@@ -66,6 +74,13 @@ export function parseTimeline(src: string): { model?: Timeline; problems: Proble
         } else if (o[1] === "group") {
           if (v !== "year" && v !== "month" && v !== "none") problems.push({ line: i + 1, key: "err_group" });
           else tl.group = v;
+        } else if (o[1] === "only") {
+          if (v !== "future" && v !== "past") problems.push({ line: i + 1, key: "err_only" });
+          else tl.only = v;
+        } else if (o[1] === "from") {
+          const r = parseFrom(o[2].trim(), i + 1);
+          if (r.problem) problems.push(r.problem);
+          else tl.sources.push(...r.sources);
         } else if (v === "newest" || v === "desc") tl.order = "desc";
         else if (v !== "oldest" && v !== "asc") problems.push({ line: i + 1, key: "err_order" });
         continue;
@@ -113,11 +128,85 @@ export function parseTimeline(src: string): { model?: Timeline; problems: Proble
     tl.events.push(ev);
     cur = ev;
   }
-  if (!tl.events.length && !problems.length) problems.push({ line: 1, key: "err_empty" });
+  if (!tl.events.length && !tl.sources.length && !problems.length) problems.push({ line: 1, key: "err_empty" });
   if (problems.length) return { problems };
+  sortEvents(tl);
+  return { model: tl, problems: [] };
+}
+
+function sortEvents(tl: Timeline) {
   const sorted = tl.events.map((e, i) => ({ e, i })).sort((a, b) => (tl.order === "desc" ? start(b.e.from) - start(a.e.from) : start(a.e.from) - start(b.e.from)) || a.i - b.i);
   tl.events = sorted.map((x) => x.e);
-  return { model: tl, problems: [] };
+}
+
+/** Reads "contract [blue], device.warranty_until, contract.start .. contract.end [red]"; a colour belongs to the source it follows. */
+export function parseFrom(s: string, line: number): { sources: TLSource[]; problem?: Problem } {
+  const sources: TLSource[] = [];
+  for (let part of s.split(",")) {
+    part = part.trim();
+    let color = "";
+    const c = colorRe.exec(part);
+    if (c && COLORS.includes(c[1].toLowerCase())) {
+      color = c[1].toLowerCase();
+      part = part.slice(0, part.length - c[0].length).trim();
+    }
+    if (!part) continue;
+    const [a, b] = part.split("..");
+    const first = a.trim().split(".");
+    if (first.length > 2 || !identRe.test(first[0].toLowerCase())) return { sources: [], problem: { line, key: "err_from", params: { part } } };
+    const src: TLSource = { kind: first[0].toLowerCase(), attr: first[1] ?? "", end: "", color, line };
+    if (b !== undefined) {
+      const second = b.trim().split(".");
+      if (!src.attr || second.length !== 2 || second[0].toLowerCase() !== src.kind || !second[1]) return { sources: [], problem: { line, key: "err_range" } };
+      src.end = second[1];
+    }
+    sources.push(src);
+  }
+  if (!sources.length) return { sources: [], problem: { line, key: "err_from", params: { part: s } } };
+  return { sources };
+}
+
+/** An attribute value as a date: an ISO date or month, optionally with a time. */
+export function attrDate(v: unknown): TLDate | undefined {
+  if (typeof v !== "string") return undefined;
+  const m = isoRe.exec(v.trim());
+  if (!m) return undefined;
+  return parseDate(m[3] ? `${m[1]}-${m[2]}-${m[3]}` : `${m[1]}-${m[2]}`);
+}
+
+export const attrLabel = (a: string) => a.replace(/[_-]/g, " ").trim();
+
+/** Adds the events of the from: lines (ADR-0105) and sorts again; follows Expand in backend/timeline.go. */
+export function expandTimeline(tl: Timeline, entries: GraphEntry[], today = new Date()): Timeline {
+  const out: Timeline = { ...tl, events: [...tl.events] };
+  const day = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+  const keep = (d: TLDate, to?: TLDate) => (out.only === "future" ? end(to ?? d) >= day : out.only === "past" ? start(d) < day : true);
+  const seen = new Set<string>();
+  for (const src of out.sources) {
+    for (const en of entries) {
+      if (en.kind.toLowerCase() !== src.kind) continue;
+      const attrs = src.attr ? [src.attr] : Object.keys(en.attrs ?? {}).sort();
+      for (const a of attrs) {
+        const d = attrDate(en.attrs?.[a]);
+        if (!d) continue;
+        let key = `${en.slug}\u0000${a}`;
+        const ev: TLEvent = { from: d, open: false, title: `${en.name} – ${attrLabel(a)}`, text: "", color: src.color, line: src.line, entry: en.slug };
+        if (src.end) {
+          const to = attrDate(en.attrs?.[src.end]);
+          if (to && end(to) >= start(d)) {
+            ev.to = to;
+            ev.title = en.name;
+            key += `\u0000${src.end}`;
+          }
+        }
+        if (seen.has(key) || !keep(ev.from, ev.to)) continue;
+        seen.add(key);
+        if (out.events.length < MAX_EVENTS) out.events.push(ev);
+      }
+    }
+  }
+  sortEvents(out);
+  return out;
 }
 
 const MONTHS = {
@@ -155,6 +244,10 @@ const TEXTS = {
     err_group: "group ist year, month oder none.",
     err_order: "order ist oldest oder newest.",
     err_too_many: "Höchstens {max} Ereignisse.",
+    err_only: "only ist future oder past.",
+    err_from: "from nimmt Arten (contract), Felder (contract.cancel_by) oder Zeiträume (contract.start .. contract.end), nicht {part}.",
+    err_range: "Ein Zeitraum nimmt zwei Felder derselben Art: contract.start .. contract.end.",
+    no_dates: "Keine Daten im Wissensgraphen gefunden.",
     line: "Zeile {n}",
   },
   en: {
@@ -167,6 +260,10 @@ const TEXTS = {
     err_group: "group is year, month or none.",
     err_order: "order is oldest or newest.",
     err_too_many: "At most {max} events.",
+    err_only: "only is future or past.",
+    err_from: "from takes kinds (contract), attributes (contract.cancel_by) or ranges (contract.start .. contract.end), not {part}.",
+    err_range: "A range takes two attributes of the same kind: contract.start .. contract.end.",
+    no_dates: "No dates found in the knowledge graph.",
     line: "Line {n}",
   },
 };
@@ -195,6 +292,8 @@ class TimelineView extends PhxElement {
     li.ev::before { content: ""; position: absolute; left: -23px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--dot); border: 2px solid var(--surface); }
     .when { color: var(--muted); font-size: 12.5px; }
     .title { font-weight: 600; }
+    .title a, .text a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent); text-underline-offset: 3px; }
+    @media (hover: hover) and (pointer: fine) { .title a:hover, .text a:hover { color: var(--accent); } }
     .title :is(p), .text :is(p) { margin: 0; }
     .text { margin-top: 2px; }
     .text :last-child { margin-bottom: 0; }
@@ -205,6 +304,9 @@ class TimelineView extends PhxElement {
   declare project: string;
   declare board: boolean;
   private parsed: ReturnType<typeof parseTimeline> = { problems: [] };
+  /** Entries of the project for from: lines (ADR-0105); undefined while loading. */
+  private entries?: GraphEntry[];
+  private stopLive?: () => void;
   private shownSvg?: string;
 
   constructor() {
@@ -244,7 +346,28 @@ class TimelineView extends PhxElement {
   }
 
   willUpdate(changed: Map<PropertyKey, unknown>) {
-    if (changed.has("source")) this.parsed = parseTimeline(this.source);
+    if (changed.has("source")) {
+      this.parsed = parseTimeline(this.source);
+      if (this.parsed.model?.sources.length && !this.entries) void this.loadEntries();
+    }
+  }
+
+  private async loadEntries() {
+    try {
+      const all = await this.sdk.graph.all();
+      this.entries = all.entities.map((e) => ({ kind: e.kind, slug: e.slug, name: e.name, attrs: (e.attrs ?? {}) as Record<string, unknown> }));
+      // Dates change in the graph: draw again when the project changes.
+      this.stopLive ??= this.sdk.live?.onChange(() => void this.loadEntries());
+    } catch {
+      this.entries = [];
+    }
+    this.requestUpdate();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.stopLive?.();
+    this.stopLive = undefined;
   }
 
   updated() {
@@ -256,8 +379,13 @@ class TimelineView extends PhxElement {
   }
 
   render() {
-    const tl = this.parsed.model;
+    let tl = this.parsed.model;
     const problem = this.parsed.problems[0];
+    if (tl?.sources.length) {
+      if (!this.entries) return html`<div class="blk"><p class="muted">…</p></div>`;
+      tl = expandTimeline(tl, this.entries);
+      if (!tl.events.length) return html`<div class="blk">${tl.title ? html`<h3>${tl.title}</h3>` : ""}<p class="muted">${this.t("no_dates")}</p></div>`;
+    }
     if (!tl) {
       return html`<div class="blk">${this.svg ? html`<div class="svg"></div>` : problem
         ? html`<p class="muted" role="alert">${this.t("line", { n: problem.line })}: ${this.t(problem.key, problem.params)}</p>` : ""}</div>`;
@@ -276,7 +404,9 @@ class TimelineView extends PhxElement {
       }
       items.push(html`<li class="ev" style="--dot:var(--tc-${e.color || "blue"})">
         <div class="when">${when(e, loc)}</div>
-        <div class="title" .innerHTML=${this.md(e.title)}></div>
+        ${e.entry
+          ? html`<div class="title"><a href="/p/${this.project}/e/${encodeURIComponent(e.entry)}">${e.title}</a></div>`
+          : html`<div class="title" .innerHTML=${this.md(e.title)}></div>`}
         ${e.text ? html`<div class="text" .innerHTML=${this.md(e.text)}></div>` : ""}
       </li>`);
     }

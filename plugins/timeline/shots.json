@@ -2,8 +2,73 @@
   "setup": [
     {
       "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "contract",
+        "name": "Fibre contract",
+        "attrs": {
+          "start": "2022-09-01",
+          "end": "2026-08-31",
+          "cancel_by": "2026-05-31"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "contract",
+        "name": "Home insurance",
+        "attrs": {
+          "start": "2024-01-01",
+          "end": "2027-12-31",
+          "cancel_by": "2027-09-30"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "device",
+        "name": "NAS",
+        "attrs": {
+          "warranty_until": "2027-03-15"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/entities",
+      "body": {
+        "kind": "device",
+        "name": "Heat pump",
+        "attrs": {
+          "warranty_until": "2031-06-30"
+        }
+      }
+    },
+    {
+      "method": "POST",
       "path": "/projects/${project}/documents",
-      "body": { "type": "markdown", "slug": "homelab", "title": "Homelab", "category": "Homelab", "markdown": "The small server rack in the garage." }
+      "body": {
+        "type": "markdown",
+        "slug": "what-is-due",
+        "title": "What is due",
+        "category": "House",
+        "markdown": "Contracts and warranties straight from the knowledge graph.\n\n```timeline\ntitle: What is due\nonly: future\nfrom: contract.cancel_by [red], device.warranty_until [orange]\nfrom: contract.start .. contract.end [purple]\n```"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/projects/${project}/documents",
+      "body": {
+        "type": "markdown",
+        "slug": "homelab",
+        "title": "Homelab",
+        "category": "Homelab",
+        "markdown": "The small server rack in the garage."
+      }
     },
     {
       "method": "POST",
@@ -32,17 +97,52 @@
               "type": "block",
               "kind": "timeline",
               "source": "layout: horizontal\ntitle: Renovation 2026\n2026-01 – 2026-02 Plan and quotes [blue]\n2026-03 Order windows [orange]\n2026-04 – 2026-05 Bathroom [green]\n2026-06-20 Windows fitted [purple]\n2026-07 – 2026-08 Painting [pink]\n2026-09-01 Done [red]",
-              "x": 0, "y": 0, "w": 900, "h": 330
+              "x": 0,
+              "y": 0,
+              "w": 900,
+              "h": 330
             },
-            { "id": "s1", "type": "sticky", "x": 0, "y": 360, "w": 240, "h": 110, "fill": "yellow", "text": "Ask two more firms for window quotes" },
-            { "id": "s2", "type": "sticky", "x": 260, "y": 360, "w": 240, "h": 110, "fill": "green", "text": "Bathroom: keep the old tiles in the cellar" }
+            {
+              "id": "s1",
+              "type": "sticky",
+              "x": 0,
+              "y": 360,
+              "w": 240,
+              "h": 110,
+              "fill": "yellow",
+              "text": "Ask two more firms for window quotes"
+            },
+            {
+              "id": "s2",
+              "type": "sticky",
+              "x": 260,
+              "y": 360,
+              "w": 240,
+              "h": 110,
+              "fill": "green",
+              "text": "Bathroom: keep the old tiles in the cellar"
+            }
           ]
         }
       }
     }
   ],
   "shots": [
-    { "name": "timeline", "path": "/p/${project}/d/house-history", "caption": "A vertical timeline grouped by year, with ranges, colours and descriptions" },
-    { "name": "whiteboard", "path": "/p/${project}/d/renovation-board", "caption": "A horizontal timeline on a whiteboard, next to sticky notes", "wait": 2500 }
+    {
+      "name": "timeline",
+      "path": "/p/${project}/d/house-history",
+      "caption": "A vertical timeline grouped by year, with ranges, colours and descriptions"
+    },
+    {
+      "name": "whiteboard",
+      "path": "/p/${project}/d/renovation-board",
+      "caption": "A horizontal timeline on a whiteboard, next to sticky notes",
+      "wait": 2500
+    },
+    {
+      "name": "graph",
+      "path": "/p/${project}/d/what-is-due",
+      "caption": "Contracts and warranties from the knowledge graph, kept up to date"
+    }
   ]
 }

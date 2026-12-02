@@ -5,23 +5,35 @@
   "category": "blocks",
   "screenshots": [
     { "file": "screenshots/timeline.webp", "caption": "A vertical timeline grouped by year, with ranges, colours and descriptions" },
-    { "file": "screenshots/whiteboard.webp", "caption": "A horizontal timeline on a whiteboard, next to sticky notes" }
+    { "file": "screenshots/whiteboard.webp", "caption": "A horizontal timeline on a whiteboard, next to sticky notes" },
+    { "file": "screenshots/graph.webp", "caption": "Contracts and warranties from the knowledge graph, kept up to date" }
   ],
-  "version": "1.0.0",
+  "version": "1.1.0",
   "hostApi": "1",
-  "description": "A ```timeline block for pages and whiteboards: dated events, one per line, with an optional end date or \"– today\", a colour and indented description lines. Shown as a vertical list grouped by year or month, or on a horizontal time axis. Titles and descriptions keep Markdown, @entry mentions and [[page]] links.",
-  "engines": { "phoedox": ">=0.1.0 <2.0.0" },
-  "backend": { "wasm": "backend.wasm", "memoryMb": 16 },
-  "frontend": { "module": "frontend/index.js" },
-  "contributes": {
-    "blocks": [{
-      "id": "timeline",
-      "label": "Timeline",
-      "icon": "milestone",
-      "element": "phx-timeline",
-      "board": true,
-      "example": "title: Our house\n2019-05 Moved in\n  Two rooms, a garden and a small basement.\n2021-03 – 2021-06 Garage converted [green]\n  The homelab got its own room and circuit.\n2024-04 Solar panels on the roof [yellow]"
-    }]
+  "description": "A ```timeline block for pages and whiteboards: dated events, one per line, with an optional end date or \"– today\", a colour and indented description lines, plus dates from the knowledge graph (from: contract, from: device.warranty_until, from: contract.start .. contract.end). Shown as a vertical list grouped by year or month, or on a horizontal time axis. Titles and descriptions keep Markdown, @entry mentions and [[page]] links.",
+  "engines": {
+    "phoedox": ">=0.1.0 <2.0.0"
   },
-  "permissions": []
+  "backend": {
+    "wasm": "backend.wasm",
+    "memoryMb": 16
+  },
+  "frontend": {
+    "module": "frontend/index.js"
+  },
+  "contributes": {
+    "blocks": [
+      {
+        "id": "timeline",
+        "label": "Timeline",
+        "icon": "milestone",
+        "element": "phx-timeline",
+        "board": true,
+        "example": "title: Our house\n2019-05 Moved in\n  Two rooms, a garden and a small basement.\n2021-03 – 2021-06 Garage converted [green]\n  The homelab got its own room and circuit.\n2024-04 Solar panels on the roof [yellow]"
+      }
+    ]
+  },
+  "permissions": [
+    "graph:read"
+  ]
 }
