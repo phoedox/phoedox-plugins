@@ -1,0 +1,158 @@
+// The family tree chart without the DOM: the block format, branches, link
+// paths and handles. Sizes and rules match backend/chart.go (ADR-0114).
+
+export const W = 176, H = 60, PG = 12, RH = 120;
+
+export type View = "family" | "ancestors" | "descendants";
+export type Branch = "parents" | "siblings" | "children";
+export interface Handle { act: "up" | "sibs" | "down" | "tree"; open?: boolean; n?: number }
+export interface Box {
+  id: string; slug?: string; x: number; y: number; w: number; h: number; name: string; born?: string; life?: string; place?: string;
+  sex?: string; root?: boolean; anonymous?: boolean; role: "focus" | "line" | "sib" | "desc" | "partner"; side?: string; half?: boolean; handles?: Handle[];
+}
+export interface Link { t: "p" | "c" | "s"; a?: string; b?: string; ps?: string[]; c?: string; ids?: string[] }
+export interface Chart { title?: string; root?: string; view: View; generations: number; width: number; height: number; boxes: Box[]; links: Link[]; missing?: string }
+
+/** slug → branch → open (true) or closed (false). */
+export type Toggles = Record<string, Partial<Record<Branch, boolean>>>;
+
+export interface Spec { root: string; view: View; gens: number; title: string; toggles: Toggles }
+
+const branchWords: Record<string, Branch> = {
+  parents: "parents", parent: "parents", eltern: "parents", up: "parents", ancestors: "parents", vorfahren: "parents",
+  siblings: "siblings", sibling: "siblings", geschwister: "siblings", sibs: "siblings",
+  children: "children", child: "children", kinder: "children", down: "children", descendants: "children", nachkommen: "children",
+};
+const slugRe = /^@?([a-z0-9]+(?:-[a-z0-9]+)*)$/;
+
+/** Reads "@x parents, @y" (no word: all three branches) into toggles. */
+export function readToggles(v: string, open: boolean, into: Toggles) {
+  for (const item of v.split(",")) {
+    const [who, word, ...rest] = item.trim().split(/\s+/);
+    const m = who ? slugRe.exec(who) : null;
+    if (!m || rest.length) continue;
+    const what = word ? branchWords[word.toLowerCase()] : undefined;
+    if (word && !what) continue;
+    const t = (into[m[1]] ??= {});
+    for (const b of what ? [what] : (["parents", "siblings", "children"] as Branch[])) t[b] = open;
+  }
+}
+
+export function readView(v: string): View | null {
+  const s = v.trim().toLowerCase();
+  if (/^(family|familie|hourglass|sanduhr|all|alle)$/.test(s)) return "family";
+  if (/^(ancestors|vorfahren|ahnen|up|pedigree|ahnentafel)$/.test(s)) return "ancestors";
+  if (/^(descendants|nachkommen|down|nachfahren)$/.test(s)) return "descendants";
+  return null;
+}
+
+/** The block's person, view, generations, title and branches (as the backend reads them). */
+export function readSpec(src: string): Spec {
+  const s: Spec = { root: "", view: "ancestors", gens: 4, title: "", toggles: {} };
+  for (const raw of src.split("\n")) {
+    const l = raw.trim();
+    const m = /^([a-zäöü]+)\s*:\s*(.*)$/i.exec(l);
+    if (!m) {
+      const r = slugRe.exec(l);
+      if (r && !s.root) s.root = r[1];
+      continue;
+    }
+    const key = m[1].toLowerCase(), v = m[2];
+    if (["person", "root", "start", "startperson", "wurzel"].includes(key)) s.root = v.replace(/^@/, "").trim();
+    else if (["view", "ansicht", "richtung", "direction"].includes(key)) s.view = readView(v) ?? s.view;
+    else if (["generations", "generationen", "depth", "tiefe"].includes(key)) s.gens = Math.min(8, Math.max(1, Number(v) || 4));
+    else if (["open", "offen", "auf"].includes(key)) readToggles(v, true, s.toggles);
+    else if (["closed", "close", "zu", "geschlossen"].includes(key)) readToggles(v, false, s.toggles);
+    else if (["title", "titel"].includes(key)) s.title = v.trim();
+  }
+  return s;
+}
+
+/** Toggles as the chart tool's open and closed lists. */
+export function toggleLists(t: Toggles) {
+  const open: string[] = [], closed: string[] = [];
+  for (const [slug, o] of Object.entries(t)) for (const [b, v] of Object.entries(o)) (v ? open : closed).push(`@${slug} ${b}`);
+  return { open, closed };
+}
+
+/** The block text of a view, with its open and closed branches. */
+export function specText(s: Spec): string {
+  const { open, closed } = toggleLists(s.toggles);
+  return [
+    `@${s.root}`, `view: ${s.view}`, `generations: ${s.gens}`,
+    ...(open.length ? [`open: ${open.join(", ")}`] : []),
+    ...(closed.length ? [`closed: ${closed.join(", ")}`] : []),
+    ...(s.title ? [`title: ${s.title}`] : []),
+  ].join("\n");
+}
+
+/** Which branch a handle opens or closes. */
+export const handleBranch = (h: Handle): Branch | null => (h.act === "up" ? "parents" : h.act === "sibs" ? "siblings" : h.act === "down" ? "children" : null);
+
+export function handleLabel(h: Handle): string {
+  if (h.act === "tree") return "↑";
+  if (h.open) return "−";
+  return h.act === "up" ? "+" : `+${h.n ?? ""}`;
+}
+
+/** Where a handle sits relative to its box. */
+export function handleRect(h: Handle, side?: string) {
+  const w = Math.max(22, 8 + [...handleLabel(h)].length * 7);
+  let x = W / 2 - w / 2, y = -9;
+  if (h.act === "down") y = H - 7;
+  if (h.act === "sibs") { y = H / 2 - 8; x = side === "right" ? W - 8 : -w + 8; }
+  return { x, y, w };
+}
+
+/** The text lines of a box: name, life with birth name, place. */
+export function boxLines(b: Box): string[] {
+  const clip = (s: string, n: number) => ([...s].length > n ? `${[...s].slice(0, n - 1).join("")}…` : s);
+  const second = [b.life, b.born].filter(Boolean).join(" · ");
+  return [clip(b.name, 24), ...(second ? [clip(second, 28)] : []), ...(b.place ? [clip(b.place, 28)] : [])];
+}
+
+type Pt = { x: number; y: number };
+
+/** The SVG path of a link (the same as LinkPath in the backend). */
+export function linkPath(l: Link, pos: Map<string, Pt>): string {
+  if (l.t === "p") {
+    const a = pos.get(l.a!), b = pos.get(l.b!);
+    if (!a || !b) return "";
+    const [L, R] = a.x < b.x ? [a, b] : [b, a];
+    if (R.x - L.x - W > PG + 2) return `M${L.x + W - 18} ${L.y}V${L.y - 11}H${R.x + 18}V${R.y}`;
+    return `M${L.x + W} ${L.y + H / 2}H${R.x}`;
+  }
+  if (l.t === "s") {
+    const ps = (l.ids ?? []).map((i) => pos.get(i)).filter((p): p is Pt => !!p).sort((a, b) => a.x - b.x);
+    if (ps.length < 2) return "";
+    const y = ps[0].y - 14;
+    return `M${ps[0].x + W / 2} ${ps[0].y}V${y}H${ps[ps.length - 1].x + W / 2}V${ps[0].y}` + ps.slice(1, -1).map((p) => `M${p.x + W / 2} ${y}V${p.y}`).join("");
+  }
+  const c = pos.get(l.c!);
+  if (!c) return "";
+  const ps = (l.ps ?? []).map((p) => pos.get(p)).filter((p): p is Pt => !!p);
+  if (!ps.length) return "";
+  const [L, R] = ps.length === 2 && ps[0].x > ps[1].x ? [ps[1], ps[0]] : [ps[0], ps[ps.length - 1]];
+  let sx: number, sy: number;
+  if (ps.length === 2 && R.x - L.x - W <= PG + 2) { sx = (L.x + W + R.x) / 2; sy = L.y + H / 2; }
+  else { const n = ps.length === 2 && Math.abs(R.x - c.x) < Math.abs(L.x - c.x) ? R : L; sx = n.x + W / 2; sy = n.y + H; }
+  const bus = c.y - (RH - H) / 2 + 4;
+  return `M${sx} ${sy}V${bus}H${c.x + W / 2}V${c.y}`;
+}
+
+/** The nearest box in a direction for arrow keys (same row left/right; parents up; children down). */
+export function neighbour(boxes: Box[], links: Link[], id: string, key: string): string | null {
+  const me = boxes.find((b) => b.id === id);
+  if (!me) return null;
+  if (key === "ArrowUp" || key === "ArrowDown") {
+    const up = key === "ArrowUp";
+    const ids = links.flatMap((l) => (l.t !== "c" ? [] : up ? (l.c === id ? l.ps ?? [] : []) : (l.ps ?? []).includes(id) ? [l.c!] : []));
+    const cand = boxes.filter((b) => ids.includes(b.id));
+    if (!cand.length) return null;
+    return cand.reduce((a, b) => (Math.abs(b.x - me.x) < Math.abs(a.x - me.x) ? b : a)).id;
+  }
+  const dir = key === "ArrowLeft" ? -1 : 1;
+  let best: Box | null = null;
+  for (const b of boxes) if (b.y === me.y && (b.x - me.x) * dir > 0 && (!best || Math.abs(b.x - me.x) < Math.abs(best.x - me.x))) best = b;
+  return best?.id ?? null;
+}

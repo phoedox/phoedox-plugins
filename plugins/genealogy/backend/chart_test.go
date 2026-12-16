@@ -1,0 +1,234 @@
+package main
+
+import (
+	"fmt"
+	"math/rand"
+	"strings"
+	"testing"
+
+	"github.com/phoedox/phoedox-sdk/go/pdk"
+)
+
+// bigFamily is a generated family like the prototype's (ADR-0114): a focus
+// person with half siblings, partners, children and nine generations of
+// ancestors whose siblings have families of their own.
+func bigFamily(seed int64) (*Family, string) {
+	r := rand.New(rand.NewSource(seed))
+	var g pdk.Subgraph
+	n := 0
+	person := func(sex string, born int) string {
+		n++
+		slug := fmt.Sprintf("p%d-%d", n, born)
+		g.Entities = append(g.Entities, pdk.Entity{ID: slug, Kind: kindRelative, Slug: slug, Name: slug,
+			Attrs: map[string]any{"given_names": fmt.Sprintf("G%d", n), "surname": "S", "sex": sex, "birth_date": fmt.Sprint(born), "death_date": fmt.Sprint(born + 60)}})
+		return slug
+	}
+	edge := func(from, rel, to string) {
+		g.Edges = append(g.Edges, pdk.Edge{ID: fmt.Sprint(len(g.Edges)), From: from, Rel: rel, To: to})
+	}
+	var family func(s string, born, gen int)
+	family = func(s string, born, gen int) {
+		if r.Float64() < 0.3 || gen > 6 {
+			return
+		}
+		q := person("female", born)
+		edge(s, relPartner, q)
+		for i := r.Intn(4); i > 0; i-- {
+			k := person("male", born+20+r.Intn(10))
+			edge(k, relChild, s)
+			edge(k, relChild, q)
+			family(k, born+25, gen+1)
+		}
+	}
+	var ancestors func(c string, born, gen int)
+	ancestors = func(c string, born, gen int) {
+		if gen > 9 {
+			return
+		}
+		f, m := person("male", born-30), person("female", born-28)
+		edge(f, relPartner, m)
+		edge(c, relChild, f)
+		edge(c, relChild, m)
+		for i := r.Intn(4); i > 0; i-- {
+			s := person("male", born-5+r.Intn(10))
+			edge(s, relChild, f)
+			edge(s, relChild, m)
+			family(s, born, gen)
+		}
+		ancestors(f, born-30, gen+1)
+		ancestors(m, born-28, gen+1)
+	}
+	focus := person("female", 1985)
+	ancestors(focus, 1985, 1)
+	// A half brother from the father's first partnership.
+	f := g.Edges[1].To
+	first := person("female", 1955)
+	edge(f, relPartner, first)
+	half := person("male", 1979)
+	edge(half, relChild, f)
+	edge(half, relChild, first)
+	jonas := person("male", 1983)
+	edge(focus, relPartner, jonas)
+	for _, y := range []int{2014, 2017} {
+		k := person("female", y)
+		edge(k, relChild, focus)
+		edge(k, relChild, jonas)
+	}
+	return BuildFamily(g), focus
+}
+
+func checkChart(t *testing.T, name string, ch Chart) {
+	t.Helper()
+	ids := map[string]bool{}
+	for i, a := range ch.Boxes {
+		if ids[a.ID] {
+			t.Fatalf("%s: %s twice", name, a.ID)
+		}
+		ids[a.ID] = true
+		for _, b := range ch.Boxes[i+1:] {
+			if a.Y == b.Y && a.X < b.X+b.W && b.X < a.X+a.W {
+				t.Fatalf("%s: overlap %s %s", name, a.ID, b.ID)
+			}
+		}
+		if a.X < 0 || a.Y < 0 || a.X+a.W > ch.Width || a.Y+a.H > ch.Height {
+			t.Fatalf("%s: %s outside the chart", name, a.ID)
+		}
+	}
+	for _, l := range ch.Links {
+		for _, id := range append(append([]string{l.A, l.B, l.C}, l.Ps...), l.IDs...) {
+			if id != "" && !ids[id] {
+				t.Fatalf("%s: link to %s, which is not shown", name, id)
+			}
+		}
+	}
+}
+
+func TestChartViewsAndBranches(t *testing.T) {
+	for seed := int64(1); seed <= 20; seed++ {
+		f, focus := bigFamily(seed)
+		for _, view := range []string{"family", "ancestors", "descendants"} {
+			for gens := 1; gens <= 8; gens++ {
+				ch := Layout(f, Spec{Root: focus, View: view, Generations: gens}, open(), "en")
+				checkChart(t, fmt.Sprintf("seed %d %s %d", seed, view, gens), ch)
+			}
+		}
+		// Open every closed handle once, the way readers click through the tree.
+		s := Spec{Root: focus, View: "family", Generations: 3, Toggles: map[string]map[string]bool{}}
+		for round := 0; round < 4; round++ {
+			ch := Layout(f, s, open(), "en")
+			checkChart(t, fmt.Sprintf("seed %d round %d", seed, round), ch)
+			for _, b := range ch.Boxes {
+				for _, h := range b.Handles {
+					what := map[string]string{"up": "parents", "sibs": "siblings", "down": "children"}[h.Act]
+					if what != "" && !h.Open {
+						if s.Toggles[b.Slug] == nil {
+							s.Toggles[b.Slug] = map[string]bool{}
+						}
+						s.Toggles[b.Slug][what] = true
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestChartFamilyView(t *testing.T) {
+	f, focus := bigFamily(7)
+	ch := Layout(f, Spec{Root: focus, View: "family", Generations: 3}, open(), "en")
+	roles := map[string]int{}
+	var root Box
+	for _, b := range ch.Boxes {
+		roles[b.Role]++
+		if b.Root {
+			root = b
+		}
+	}
+	if root.Role != "focus" || roles["sib"] == 0 || roles["line"] != 6 || roles["desc"] != 2 || roles["partner"] == 0 {
+		t.Fatalf("roles %v, root %+v", roles, root)
+	}
+	half := 0
+	for _, b := range ch.Boxes {
+		if b.Half {
+			half++
+		}
+	}
+	if half != 1 {
+		t.Fatalf("half siblings: %d", half)
+	}
+	// Closing the focus person's parents leaves siblings with a sibling line.
+	s := Spec{Root: focus, View: "family", Generations: 3, Toggles: map[string]map[string]bool{focus: {"parents": false}}}
+	ch = Layout(f, s, open(), "en")
+	var sib bool
+	for _, l := range ch.Links {
+		sib = sib || l.T == "s"
+	}
+	for _, b := range ch.Boxes {
+		if b.Role == "line" {
+			t.Fatalf("parents still shown: %s", b.ID)
+		}
+		if b.Root && (len(b.Handles) == 0 || b.Handles[0].Act != "up" || b.Handles[0].Open) {
+			t.Fatalf("root handles %+v", b.Handles)
+		}
+	}
+	if !sib {
+		t.Fatal("no sibling line")
+	}
+}
+
+func TestSpecBranches(t *testing.T) {
+	s, ps := ParseSpec("@anna\nansicht: familie\ngenerationen: 3\nopen: @georg siblings, @karl kinder\nclosed: @anna parents\noffen: @x")
+	if len(ps) != 0 || s.View != "family" || s.Generations != 3 || !s.Toggles["georg"]["siblings"] || !s.Toggles["karl"]["children"] || s.Toggles["anna"]["parents"] {
+		t.Fatalf("%+v %v", s, ps)
+	}
+	if v, ok := s.Toggles["anna"]["parents"]; !ok || v {
+		t.Fatal("closed parents missing")
+	}
+	if len(s.Toggles["x"]) != 3 {
+		t.Fatalf("all branches of @x: %v", s.Toggles["x"])
+	}
+	for _, bad := range []string{"@a\nopen: georg cousins", "@a\nopen: @georg siblings extra", "@a\nclosed: Georg Schmidt"} {
+		if _, ps := ParseSpec(bad); len(ps) == 0 {
+			t.Errorf("%q: no problem", bad)
+		}
+	}
+}
+
+func TestFamilyBlockSVGAndPrivacy(t *testing.T) {
+	h := setup(t)
+	src := "@lena-mueller-1985\nview: family\ngenerations: 3\nopen: @karl-mueller siblings"
+	r, _ := RenderBlock(h, pdk.BlockRender{Kind: "familytree", Source: src, Locale: "de"})
+	if len(r.Problems) != 0 || !strings.Contains(r.SVG, "Lena Müller") {
+		t.Fatalf("block: %+v", r)
+	}
+	if err := pdk.CheckSVG([]byte(r.SVG)); err != nil {
+		t.Fatalf("svg: %v", err)
+	}
+	pub, _ := RenderBlock(h, pdk.BlockRender{Kind: "familytree", Source: "@anna-maria-mueller-1921\nview: family", Locale: "de", Public: true})
+	if strings.Contains(pub.SVG, "Lena") || strings.Contains(pub.SVG, "1985") {
+		t.Fatalf("public picture shows living people: %s", pub.SVG)
+	}
+	// The chart tool takes the same branches.
+	ch := call(t, h, "genealogy.chart", map[string]any{"person": "anna-maria-mueller-1921", "view": "family", "closed": []string{"@anna-maria-mueller-1921 children"}}).(Chart)
+	for _, b := range ch.Boxes {
+		if b.Role == "desc" {
+			t.Fatalf("children shown: %s", b.ID)
+		}
+	}
+	if _, err := RunTool(h, pdk.ToolCall{Name: "genealogy.chart", Args: []byte(`{"person":"anna-maria-mueller-1921","open":["anna cousins"]}`)}); err == nil {
+		t.Fatal("bad branch accepted")
+	}
+}
+
+func TestFind(t *testing.T) {
+	h := setup(t)
+	got := call(t, h, "genealogy.find", map[string]any{"query": "mueller 1921"}).([]Found)
+	if len(got) != 1 || got[0].Slug != "anna-maria-mueller-1921" || got[0].Born == "" {
+		t.Fatalf("%+v", got)
+	}
+	if got := call(t, h, "genealogy.find", map[string]any{"query": "Schmidt"}).([]Found); len(got) < 2 {
+		t.Fatalf("birth name: %+v", got)
+	}
+	if got := call(t, h, "genealogy.find", map[string]any{"query": "  "}).([]Found); len(got) != 0 {
+		t.Fatalf("empty: %+v", got)
+	}
+}

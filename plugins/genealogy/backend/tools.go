@@ -103,11 +103,13 @@ func RunTool(h Host, tc pdk.ToolCall) (any, error) {
 		return Outline(f, p, view, gens, lang(in.Lang)), nil
 	case "genealogy.chart":
 		in, err := decodeArgs[struct {
-			Person      string `json:"person"`
-			View        string `json:"view"`
-			Generations int    `json:"generations"`
-			Lang        string `json:"lang"`
-			Title       string `json:"title"`
+			Person      string   `json:"person"`
+			View        string   `json:"view"`
+			Generations int      `json:"generations"`
+			Open        []string `json:"open"`
+			Closed      []string `json:"closed"`
+			Lang        string   `json:"lang"`
+			Title       string   `json:"title"`
 		}](tc.Args)
 		if err != nil {
 			return nil, err
@@ -116,14 +118,35 @@ func RunTool(h Host, tc pdk.ToolCall) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		s := Spec{Root: strings.TrimPrefix(in.Person, "@"), View: in.View, Generations: in.Generations, Title: in.Title}
-		if s.View != "descendants" {
-			s.View = "ancestors"
+		s := Spec{Root: strings.TrimPrefix(in.Person, "@"), View: "ancestors", Generations: in.Generations, Title: in.Title, Toggles: map[string]map[string]bool{}}
+		if v, ok := ParseView(in.View); ok {
+			s.View = v
 		}
-		if s.Generations < 1 || s.Generations > 8 {
-			s.Generations = 4
+		for _, o := range in.Open {
+			if err := ParseToggles(o, true, s.Toggles); err != nil {
+				return nil, err
+			}
+		}
+		for _, c := range in.Closed {
+			if err := ParseToggles(c, false, s.Toggles); err != nil {
+				return nil, err
+			}
 		}
 		return Layout(f, s, open(), lang(in.Lang)), nil
+	case "genealogy.find":
+		in, err := decodeArgs[struct {
+			Query string `json:"query"`
+			Limit int    `json:"limit"`
+			Lang  string `json:"lang"`
+		}](tc.Args)
+		if err != nil {
+			return nil, err
+		}
+		f, err := load(h)
+		if err != nil {
+			return nil, err
+		}
+		return FindPeople(f, in.Query, in.Limit, lang(in.Lang)), nil
 	case "genealogy.gaps":
 		in, err := decodeArgs[struct {
 			Person string `json:"person"`

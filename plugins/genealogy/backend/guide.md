@@ -53,8 +53,10 @@ and stored in the first form.
    birth year; empty fields are filled, differing values are reported and kept unless
    `overwrite: true`. Places, parishes and sources are found by name or created.
 6. Show the result: `genealogy.tree` (outline) or a page block
-   ```` ```familytree ```` with `@person`, `view: ancestors|descendants`,
-   `generations: 4`.
+   ```` ```familytree ```` with `@person`, `view: family|ancestors|descendants`,
+   `generations: 4` and, to show side branches, `open: @person siblings` (also
+   `parents`, `children`; `closed:` hides them). `genealogy.find` finds people by name,
+   birth name, year or place.
 
 ## Care
 

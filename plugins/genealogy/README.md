@@ -2,7 +2,7 @@
 
 # Family tree
 
-`com.phoedox.genealogy` · version 0.1.0
+`com.phoedox.genealogy` · version 0.3.0
 
 A family tree in the project's knowledge graph, with help for AI clients to fill it from
 questions, uploaded documents, GEDCOM files and their own research.
@@ -27,11 +27,20 @@ questions, uploaded documents, GEDCOM files and their own research.
   `sibling_of` (only when the parents are unknown), `born_in`, `baptized_in`, `died_in`,
   `buried_in`, `lived_in` (with the spelling of the record), `parishioner_of`, `parish_in`
   and `documented_by` (which facts, page, certainty).
-- **Block** ```` ```familytree ```` for pages and whiteboards: ancestors or descendants of
-  a person. In the web app readers switch the view and the number of generations, click a
-  person to see their tree and open the entry.
+- **Block** ```` ```familytree ```` for pages and whiteboards (ADR-0114): the family of a
+  person (ancestors above, children below, siblings with their families beside), only the
+  ancestors or only the descendants. Single branches open and close with the small
+  handles on each person (parents on top, siblings at the side, children below), and the
+  block can keep chosen branches open (`open:`) or closed (`closed:`). In the web app the
+  tree is a canvas: drag to move, Ctrl + wheel or pinch to zoom, fit to screen, full
+  screen, an overview map; the person clicked keeps their place while the tree
+  rearranges. A path of the people visited goes back, "Find person …" searches the whole
+  tree, a side panel shows a person's family with "Show their tree" and "Open entry", the
+  arrow keys walk the family, and "Copy block" copies the current view as block text.
+  Published pages, PDFs and readers outside the project get the same layout as a picture.
 - **Entry view** for relatives: life events with places and parish, parents, partners,
-  children, siblings (half siblings marked), sources and what is still open.
+  children, siblings (half siblings marked), sources, what is still open and the
+  navigable family tree.
 - **Page type** "Family tree" in New → Page: asks for the person and creates a page with the
   family tree block.
 - **Import** (New → Import): "Family tree (GEDCOM)" for `.ged` files and "Family tree (JSON)"
@@ -48,14 +57,23 @@ questions, uploaded documents, GEDCOM files and their own research.
 `````markdown
 ```familytree
 @lena-mueller-1985
-view: ancestors
+view: family
 generations: 4
-title: Lena's ancestors
+open: @georg-schmidt-1890 siblings, @karl-mueller-1950 children
+closed: @peter-mueller-1952 parents
+title: Lena's family
 ```
 `````
 
-`view: descendants` draws the children and grandchildren with their partners. German keys
-work too (`ansicht: nachkommen`, `generationen: 3`, `titel: …`).
+- `view`: `family` (ancestors above, children and grandchildren below, siblings with their
+  partners and children beside), `ancestors` or `descendants` (children and grandchildren
+  with their partners). Without `view` a block shows the ancestors.
+- `generations` (1–8, default 4) counts the rows from the person upwards (ancestors and
+  family) or downwards (descendants); the family view shows at most two rows of children.
+- `open` and `closed` list branches as `@person parents`, `@person siblings` or
+  `@person children`; `@person` alone means all three.
+- German keys work too (`ansicht: familie`, `generationen: 3`, `offen: @x geschwister`,
+  `zu: @y eltern`, `titel: …`).
 
 ## JSON format
 
@@ -91,7 +109,8 @@ given to an AI client instead: it reads it and writes it with `genealogy.add_fam
 | `genealogy.gaps` | Missing parents, dates, places, parishes, weddings; facts without a source; contradictions; possible duplicates – closest relatives first, each with a hint where to look |
 | `genealogy.person` | Everything about one relative (Markdown, or JSON for the entry view) |
 | `genealogy.tree` | Ancestors or descendants as an outline |
-| `genealogy.chart` | The laid-out chart (boxes and lines) for the web app |
+| `genealogy.chart` | The laid-out chart (boxes, handles and links) for the web app: view family, ancestors or descendants, with `open` and `closed` branches |
+| `genealogy.find` | Relatives by words of the name, birth name, a year or a place (Müller = Mueller) |
 | `genealogy.add_family` | Add or complete people, parents, partners, siblings and sources in one call; finds existing people, fills empty fields, replaces approximate dates with exact ones that fit, reports differences |
 | `genealogy.import_gedcom` | Import a GEDCOM 5.5.1 or 7 file; people already in the tree are completed, not doubled (`dry_run` counts first) |
 | `genealogy.import_json` | Import a JSON file in the add_family format (the import dialog uses it) |

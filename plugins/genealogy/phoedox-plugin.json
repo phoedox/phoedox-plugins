@@ -13,9 +13,9 @@
       "caption": "A relative's page with family, places and sources"
     }
   ],
-  "version": "0.2.1",
+  "version": "0.3.0",
   "hostApi": "1",
-  "description": "A family tree in the knowledge graph. Kinds relative (names with birth name and call name, sex, birth, baptism with godparents, denomination, occupations, death with cause, burial and grave), place (today's name and district, names and district at the time), parish (with where its registers are) and source (church book, certificate, Ahnenpass …, scans attached), with relations for parents, partners (wedding date and place), siblings, places of each event, parishes and the sources of each fact; projects add own fields. A ```familytree block draws ancestors or descendants. AI clients fill the tree from questions, uploaded documents, GEDCOM files and their own research: genealogy.guide, genealogy.gaps (missing facts, conflicts, facts without a source, duplicates, hints where to look), genealogy.add_family, genealogy.import_gedcom and genealogy.export_gedcom. Living people stay private: publications, shared pages and exports show them as \"living person\" (a project setting).",
+  "description": "A family tree in the knowledge graph. Kinds relative (names with birth name and call name, sex, birth, baptism with godparents, denomination, occupations, death with cause, burial and grave), place (today's name and district, names and district at the time), parish (with where its registers are) and source (church book, certificate, Ahnenpass …, scans attached), with relations for parents, partners (wedding date and place), siblings, places of each event, parishes and the sources of each fact; projects add own fields. A ```familytree block shows the family of a person (ancestors, siblings with their families, children), only the ancestors or only the descendants, on a canvas to move and zoom, with single branches to open and close, search and a path back. AI clients fill the tree from questions, uploaded documents, GEDCOM files and their own research: genealogy.guide, genealogy.gaps (missing facts, conflicts, facts without a source, duplicates, hints where to look), genealogy.add_family, genealogy.import_gedcom and genealogy.export_gedcom. Living people stay private: publications, shared pages and exports show them as \"living person\" (a project setting).",
   "engines": {
     "phoedox": ">=0.1.0 <2.0.0"
   },
@@ -175,8 +175,13 @@
       },
       {
         "name": "genealogy.chart",
-        "description": "The laid-out family tree chart of a relative as boxes and lines (for the web app's block).",
-        "input": "schemas/tree-input.json"
+        "description": "The laid-out family tree chart of a relative as boxes, handles and links (for the web app's block): view family, ancestors or descendants, with single branches opened or closed.",
+        "input": "schemas/chart-input.json"
+      },
+      {
+        "name": "genealogy.find",
+        "description": "Find relatives by words of their name, birth name, a year or a place (all words must match, Müller = Mueller): slug, name, life years and birth place, oldest first.",
+        "input": "schemas/find-input.json"
       },
       {
         "name": "genealogy.add_family",
@@ -214,7 +219,7 @@
           "w": 760,
           "h": 420
         },
-        "example": "@anna-mueller\nview: ancestors\ngenerations: 4"
+        "example": "@anna-mueller\nview: family\ngenerations: 4"
       }
     ],
     "settings": "schemas/settings.json",
@@ -223,12 +228,12 @@
         "id": "family-tree",
         "label": "Family tree",
         "icon": "git-fork",
-        "description": "A page with the family tree of one person: ancestors or descendants, switchable.",
-        "template": "```familytree\n@{{entity:relative}}\nview: ancestors\ngenerations: 4\n```\n",
+        "description": "A page with the family tree of one person: parents and ancestors, siblings and children in one navigable view.",
+        "template": "```familytree\n@{{entity:relative}}\nview: family\ngenerations: 4\n```\n",
         "i18n": {
           "de": {
             "label": "Stammbaum",
-            "description": "Eine Seite mit dem Stammbaum einer Person: Vorfahren oder Nachkommen, umschaltbar."
+            "description": "Eine Seite mit dem Stammbaum einer Person: Eltern und Vorfahren, Geschwister und Kinder in einer navigierbaren Ansicht."
           }
         },
         "preview": "previews/family-tree.svg",
