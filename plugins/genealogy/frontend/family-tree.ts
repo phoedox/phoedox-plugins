@@ -15,6 +15,8 @@ type Pt = { x: number; y: number };
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[m]!);
 const NS = "http://www.w3.org/2000/svg";
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+/** "Expand all" stops once the tree holds this many people. */
+const MAX_ALL = 1500;
 
 /**
  * The ```familytree block (ADR-0114): a canvas to move and zoom, the family
@@ -32,6 +34,10 @@ export class FamilyTree extends PhxElement {
   static styles = css`
     :host { display: block; --ft-h: clamp(340px, 64vh, 760px); }
     :host([compact]) { --ft-h: clamp(300px, 52vh, 560px); }
+    /* On a whiteboard the host gives the block its size: fill all of it. */
+    :host([fill]) { height: 100%; }
+    :host([fill]) .wrap { height: 100%; }
+    :host([fill]) .stage { height: auto; flex: 1; min-height: 0; }
     .wrap { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg, var(--surface)); }
     .wrap.full { position: fixed; inset: 0; z-index: 1000; border-radius: 0; border: 0; }
     :host(:fullscreen) .wrap { height: 100vh; border-radius: 0; border: 0; }
@@ -139,6 +145,7 @@ export class FamilyTree extends PhxElement {
   private heading = "";
   private hist: Step[] = [];
   private seq = 0;
+  private expanding = false;
   private cam = { x: 0, y: 0, k: 0.85 };
   private shown = new Map<string, Pt>();
   private els = new Map<string, SVGGElement>();
@@ -176,6 +183,12 @@ export class FamilyTree extends PhxElement {
   connectedCallback() {
     super.connectedCallback();
     document.addEventListener("fullscreenchange", this.onFull);
+    // "canvas": the element pans and zooms by itself, so the page's enlarged
+    // view gives it the whole dialog instead of scaling it. "fill": the host
+    // (a whiteboard, that dialog) sets the size, the tree takes all of it.
+    this.setAttribute("canvas", "");
+    const host = (this.getRootNode() as ShadowRoot).host;
+    this.toggleAttribute("fill", !!host?.hasAttribute("data-board"));
   }
 
   disconnectedCallback() {
@@ -474,6 +487,52 @@ export class FamilyTree extends PhxElement {
     void this.load(b.id);
   }
 
+  /** Opens every closed branch, round after round, until nothing is closed
+   * or the tree reaches MAX_ALL people; again collapses to the default. */
+  private async expandAll() {
+    if (!this.chart || this.expanding) return;
+    if (this.allOpen()) { this.cur.toggles = {}; void this.load(this.cur.root).then(() => setTimeout(() => this.fit(), this.reduce ? 0 : 420)); return; }
+    this.expanding = true;
+    this.requestUpdate();
+    const n = ++this.seq, tg = this.cur.toggles;
+    let ch = this.chart, capped = false;
+    try {
+      for (let round = 0; round < 40; round++) {
+        let more = false;
+        for (const b of ch.boxes) for (const h of b.handles ?? []) {
+          const br = handleBranch(h);
+          if (h.open || !br || !b.slug) continue;
+          (tg[b.slug] ??= {})[br] = true;
+          more = true;
+        }
+        if (!more) break;
+        if (ch.boxes.length >= MAX_ALL) { capped = true; break; }
+        const { open, closed } = toggleLists(tg);
+        ch = await this.sdk.tool<Chart>("genealogy.chart", { person: this.cur.root, view: this.view, generations: this.gens, open, closed, lang: this.sdk.ui.locale() });
+        if (n !== this.seq) return;
+      }
+      if (capped) this.sdk.ui.toast(fill(this.t.too_many, { n: ch.boxes.length }));
+      this.pending = { chart: ch, anchor: this.cur.root };
+      this.chart = ch;
+      // Show it all when that stays readable; else the person stays in place
+      // and the overview map shows how far the tree reaches.
+      setTimeout(() => {
+        const b = this.bounds(), r = this.stageRect();
+        if (Math.min((r.width - 60) / (b.x1 - b.x0), (r.height - 60) / (b.y1 - b.y0)) >= 0.5) this.fit();
+      }, this.reduce ? 0 : 420);
+    } catch {
+      this.sdk.ui.toast(this.t.expand_failed, "error");
+    } finally {
+      this.expanding = false;
+      this.requestUpdate();
+    }
+  }
+
+  /** Branches were opened and none is closed any more. */
+  private allOpen() {
+    return Object.keys(this.cur.toggles).length > 0 && !!this.chart?.boxes.every((b) => (b.handles ?? []).every((h) => h.open || !handleBranch(h)));
+  }
+
   private go(slug: string) {
     if (slug === this.cur.root) { this.centerOn(slug); return; }
     const b = this.chart?.boxes.find((x) => x.slug === slug);
@@ -647,8 +706,8 @@ export class FamilyTree extends PhxElement {
       // Gentle zoom: about 6 % per wheel notch; pinches on a trackpad stay smooth.
       const dy = e.deltaY * (e.deltaMode === 1 ? 33 : 1);
       this.zoomAt(this.cam.k * Math.exp(-Math.max(-0.06, Math.min(0.06, dy * 0.006))), e.clientX - r.left, e.clientY - r.top);
-    } else if (this.full || document.fullscreenElement === this) {
-      // In full screen the wheel moves the tree; on a page it scrolls the page.
+    } else if (this.full || document.fullscreenElement === this || this.hasAttribute("fill")) {
+      // In full screen or a box of its own the wheel moves the tree; on a page it scrolls the page.
       e.preventDefault();
       cancelAnimationFrame(this.camTween);
       this.cam = { ...this.cam, x: this.cam.x - e.deltaX, y: this.cam.y - e.deltaY };
@@ -740,6 +799,8 @@ export class FamilyTree extends PhxElement {
           <span class="gens">${t.generations}
             <button aria-label="−" ?disabled=${this.gens <= 1} @click=${() => this.setView(this.view, this.gens - 1)}>${this.icon("minus", 14)}</button><b>${this.gens}</b>
             <button aria-label="+" ?disabled=${this.gens >= 8} @click=${() => this.setView(this.view, this.gens + 1)}>${this.icon("plus", 14)}</button></span>
+          ${(() => { const all = this.allOpen(); return html`<button class="btn" aria-busy=${this.expanding ? "true" : "false"} ?disabled=${this.expanding} @click=${() => this.expandAll()}>
+            ${this.icon(all ? "chevrons-down-up" : "chevrons-up-down", 14)} ${all ? t.collapse_all : t.expand_all}</button>`; })()}
           <button class="ib" aria-label=${t.copy} title=${t.copy} @click=${() => this.copyBlock()}>${this.icon("copy")}</button>
         </div>
       </div>
@@ -755,7 +816,7 @@ export class FamilyTree extends PhxElement {
           <button class="ib" aria-label=${full ? t.exit_full : t.full} title=${full ? t.exit_full : t.full} @click=${() => this.toggleFull()}>${this.icon(full ? "minimize-2" : "maximize-2")}</button>
         </div>
         <canvas class="mini" role="img" aria-label=${t.overview} @pointerdown=${this.onMini}></canvas>
-        <p class="hint">${full ? t.hint_full : t.hint}</p>
+        <p class="hint">${full || this.hasAttribute("fill") ? t.hint_full : t.hint}</p>
         ${this.panel()}
       </div>
     </div>`;
