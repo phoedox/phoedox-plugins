@@ -40,6 +40,9 @@ type Person struct {
 
 	Parents  []*Person
 	Children []*Person
+	// ParentRel is how this person is the child of a parent when it is not
+	// by birth: "adopted", "foster" or "step" (relation attribute type).
+	ParentRel map[*Person]string
 	Partners []Partnership
 	// Siblings are recorded with sibling_of (parents unknown); Family.Siblings
 	// adds those with a shared parent.
@@ -111,6 +114,40 @@ func edgeAttr(m map[string]any, k string) string {
 	return ""
 }
 
+// ParentKind normalizes the type of a parent relation: "adopted", "foster",
+// "step", or "" for a child by birth or an unknown type.
+func ParentKind(s string) string {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "adopted", "adoptive", "adoption", "adoptiert", "adoptivkind":
+		return "adopted"
+	case "foster", "pflege", "pflegekind":
+		return "foster"
+	case "step", "stepchild", "stief", "stiefkind":
+		return "step"
+	}
+	return ""
+}
+
+// RelTo is how p is the child of par ("adopted", "foster", "step" or "").
+func (p *Person) RelTo(par *Person) string {
+	return p.ParentRel[par]
+}
+
+// RelToAny is the strongest of p's relations to the given parents: adopted
+// before foster before step; "" when p is their child by birth.
+func (p *Person) RelToAny(pars []*Person) string {
+	best := ""
+	for _, par := range pars {
+		switch k := p.RelTo(par); {
+		case k == "adopted":
+			return k
+		case k == "foster" || (k == "step" && best == ""):
+			best = k
+		}
+	}
+	return best
+}
+
 // BuildFamily links the entries of a subgraph.
 func BuildFamily(g pdk.Subgraph) *Family {
 	f := &Family{BySlug: map[string]*Person{}, Entries: map[string]*Entry{}, bySlugE: map[string]*Entry{}, Truncated: g.Truncated}
@@ -136,6 +173,12 @@ func BuildFamily(g pdk.Subgraph) *Family {
 			if from != nil && to != nil && from != to && !contains(from.Parents, to) {
 				from.Parents = append(from.Parents, to)
 				to.Children = append(to.Children, from)
+			}
+			if k := ParentKind(edgeAttr(ed.Attrs, "type")); from != nil && to != nil && k != "" {
+				if from.ParentRel == nil {
+					from.ParentRel = map[*Person]string{}
+				}
+				from.ParentRel[to] = k
 			}
 		case relPartner:
 			if from != nil && to != nil && from != to && !hasPartner(from, to) {
@@ -307,7 +350,7 @@ func (p *Person) Surname() string {
 }
 
 // DisplayName is the name with the birth name when it differs
-// ("Anna Müller geb. Schmidt").
+// ("Anna Müller geb. Schmidt", "Anna Müller (born Schmidt)").
 func (p *Person) DisplayName(lang string) string {
 	name := strings.TrimSpace(p.Given() + " " + p.Surname())
 	if name == "" {
@@ -317,7 +360,7 @@ func (p *Person) DisplayName(lang string) string {
 		if lang == "de" {
 			name += " geb. " + bn
 		} else {
-			name += " née " + bn
+			name += " (born " + bn + ")"
 		}
 	}
 	return name

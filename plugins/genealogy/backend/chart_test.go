@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"math/rand"
 	"strings"
@@ -230,5 +231,76 @@ func TestFind(t *testing.T) {
 	}
 	if got := call(t, h, "genealogy.find", map[string]any{"query": "  "}).([]Found); len(got) != 0 {
 		t.Fatalf("empty: %+v", got)
+	}
+}
+
+// Adopted, foster and step children get their own line and a marker; the
+// entry view, GEDCOM and private pictures follow (Jan, 2026-12-16).
+func TestAdoptedChildren(t *testing.T) {
+	h := setup(t)
+	call(t, h, "genealogy.add_family", map[string]any{
+		"people": []map[string]any{
+			{"ref": "tim", "given_names": "Tim", "surname": "Müller", "sex": "male", "birth": map[string]any{"date": "1950"}, "death": map[string]any{"date": "2010"}},
+			{"ref": "ida", "given_names": "Ida", "surname": "Brenner", "sex": "female", "birth": map[string]any{"date": "1955"}, "death": map[string]any{"date": "2015"}},
+		},
+		"parents": []map[string]any{
+			{"child": "tim", "parent": "@anna-maria-mueller-1921", "type": "adopted"},
+			{"child": "ida", "parent": "@anna-maria-mueller-1921", "type": "foster"},
+		},
+	})
+	ch := call(t, h, "genealogy.chart", map[string]any{"person": "anna-maria-mueller-1921", "view": "descendants", "generations": 2}).(Chart)
+	kinds := map[string]string{}
+	for _, l := range ch.Links {
+		if l.T == "c" {
+			kinds[l.C] = l.K
+		}
+	}
+	rels := map[string]string{}
+	for _, b := range ch.Boxes {
+		rels[b.ID] = b.Rel
+	}
+	if kinds["tim-mueller-1950"] != "adopted" || kinds["ida-brenner-1955"] != "foster" || rels["tim-mueller-1950"] != "adopted" || rels["ida-brenner-1955"] != "foster" {
+		t.Fatalf("links %v boxes %v", kinds, rels)
+	}
+	for id, k := range kinds {
+		if id != "tim-mueller-1950" && id != "ida-brenner-1955" && k != "" {
+			t.Fatalf("%s marked %s", id, k)
+		}
+	}
+	svg := SVG(ch, "en")
+	if !strings.Contains(svg, "stroke-dasharray:6 4") || !strings.Contains(svg, ">adopted<") || !strings.Contains(svg, ">foster<") {
+		t.Fatalf("svg: %s", svg)
+	}
+	if err := pdk.CheckSVG([]byte(svg)); err != nil {
+		t.Fatal(err)
+	}
+	if de := SVG(ch, "de"); !strings.Contains(de, ">adoptiert<") || !strings.Contains(de, ">Pflegekind<") {
+		t.Fatal("german markers missing")
+	}
+	// Entry view of the mother lists them with the kind.
+	raw, _ := json.Marshal(call(t, h, "genealogy.person", map[string]any{"person": "anna-maria-mueller-1921", "format": "json"}))
+	if !strings.Contains(string(raw), `"rel":"adopted"`) || !strings.Contains(string(raw), `"rel":"foster"`) {
+		t.Fatalf("card: %s", raw)
+	}
+	md, _ := json.Marshal(call(t, h, "genealogy.person", map[string]any{"person": "anna-maria-mueller-1921"}))
+	if !strings.Contains(string(md), "adopted child") || !strings.Contains(string(md), "foster child") {
+		t.Fatalf("report: %s", md)
+	}
+	// GEDCOM keeps adoptions both ways.
+	ged := call(t, h, "genealogy.export_gedcom", map[string]any{"living": "include"})
+	gs, _ := json.Marshal(ged)
+	if !strings.Contains(string(gs), "2 PEDI adopted") || !strings.Contains(string(gs), "2 PEDI foster") {
+		t.Fatalf("export: %s", gs)
+	}
+	in, _, err := ImportGEDCOM("0 HEAD\n0 @I1@ INDI\n1 NAME A /X/\n1 FAMS @F1@\n0 @I2@ INDI\n1 NAME B /X/\n1 FAMC @F1@\n2 PEDI adopted\n0 @I3@ INDI\n1 NAME C /X/\n1 FAMC @F1@\n0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I2@\n1 CHIL @I3@\n2 _FREL Foster\n0 TRLR\n", "test.ged")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, p := range in.Parents {
+		got[p.Child] = p.Type
+	}
+	if got["@I2@"] != "adopted" || got["@I3@"] != "foster" {
+		t.Fatalf("import: %+v", in.Parents)
 	}
 }

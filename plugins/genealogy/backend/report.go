@@ -393,15 +393,20 @@ func Profile(f *Family, p *Person, now, years int, lang string) string {
 	event("Death", p.Death, relDied, joinNonEmpty("cause: ", attr(p.Entity, "cause_of_death")))
 	event("Burial", p.Burial, relBuried, joinNonEmpty("grave: ", attr(p.Entity, "grave")))
 	row("Notes", attr(p.Entity, "notes"))
-	list := func(label string, ps []*Person) {
+	// rel says how a listed person relates when not by birth (adopted …).
+	list := func(label string, ps []*Person, rel func(q *Person) string) {
 		var names []string
 		for _, q := range ps {
-			names = append(names, fmt.Sprintf("%s (@%s%s)", q.DisplayName(lang), q.Slug, joinNonEmpty(", ", q.Life())))
+			k := ""
+			if rel != nil {
+				k = rel(q)
+			}
+			names = append(names, fmt.Sprintf("%s (@%s%s)", q.DisplayName(lang), q.Slug, joinNonEmpty(", ", q.Life())+joinNonEmpty(", ", k)))
 		}
 		row(label, strings.Join(names, "; "))
 	}
 	b.WriteString("\n## Family\n\n")
-	list("Parents", p.Parents)
+	list("Parents", p.Parents, func(q *Person) string { return relWord(p.RelTo(q), "parent") })
 	for _, pa := range p.Partners {
 		v := fmt.Sprintf("%s (@%s%s)", pa.With.DisplayName(lang), pa.With.Slug, joinNonEmpty(", ", pa.With.Life()))
 		if w := edgeAttr(pa.Attrs, "wedding_date"); w != "" {
@@ -418,8 +423,8 @@ func Profile(f *Family, p *Person, now, years int, lang string) string {
 		}
 		row("Partner", v)
 	}
-	list("Children", p.Children)
-	list("Siblings", f.Siblings(p))
+	list("Children", p.Children, func(q *Person) string { return relWord(q.RelTo(p), "child") })
+	list("Siblings", f.Siblings(p), nil)
 	if len(p.Sources) > 0 {
 		b.WriteString("\n## Sources\n\n")
 		for _, s := range p.Sources {
@@ -502,4 +507,15 @@ func factWords(facts []string, de bool) []string {
 		out[i] = firstNonEmpty(words[f], f)
 	}
 	return out
+}
+
+// relWord names a parent or child relation that is not by birth.
+func relWord(k, who string) string {
+	if k == "" {
+		return ""
+	}
+	if k == "step" {
+		return map[string]string{"parent": "step parent", "child": "stepchild"}[who]
+	}
+	return k + " " + who
 }

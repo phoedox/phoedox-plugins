@@ -15,7 +15,8 @@ The family lives in the project's knowledge graph:
 - **source**: where facts come from (church book, civil record, certificate, family book,
   Ahnenpass, gravestone, letter, photo, oral, website, gedcom). Scans are files attached
   to the source entry.
-- Relations: child_of (child → parent), partner_of (wedding_date, wedding_place,
+- Relations: child_of (child → parent; type adopted, foster or step for a child not by
+  birth: the tree draws it dashed, dotted or dash-dotted with a marker), partner_of (wedding_date, wedding_place,
   wedding_parish, divorce_date, type marriage/partnership on the relation), sibling_of
   (only when the parents are unknown), born_in / baptized_in / died_in / buried_in /
   lived_in (→ place, `as_written` keeps the spelling of the record), parishioner_of

@@ -2,7 +2,7 @@ import { css, definePlugin, html, nothing, PhxElement, type PhoedoxSdk } from "@
 import { FamilyTree } from "./family-tree";
 import { tr } from "./texts";
 
-interface Item { label?: string; text: string; slug?: string; note?: string }
+interface Item { label?: string; text: string; slug?: string; note?: string; rel?: "adopted" | "foster" | "step" }
 interface Gap { kind: string; what: string; hint?: string }
 interface CardData { slug: string; name: string; life?: string; living: boolean; events: Item[]; parents: Item[]; partners: Item[]; children: Item[]; siblings: Item[]; sources: Item[]; gaps: Gap[] }
 
@@ -64,9 +64,9 @@ class RelativeCard extends PhxElement {
       <div class="grid">
         ${events.length ? this.list(d.life || d.name, events, ev) : html`<p class="living">${t.nothing}</p>`}
         <div style="display:grid;gap:12px;align-content:start">
-          ${this.list(t.parents, d.parents)}
+          ${this.list(t.parents, d.parents, (it) => (it.rel ? t.rel_parent[it.rel] : ""))}
           ${this.list(t.partners, d.partners)}
-          ${this.list(t.children, d.children)}
+          ${this.list(t.children, d.children, (it) => (it.rel ? t.rel_child[it.rel] : ""))}
           ${this.list(t.siblings, d.siblings, (it) => (it.label === "half" ? t.half : ""))}
         </div>
         <div style="display:grid;gap:12px;align-content:start">

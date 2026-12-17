@@ -1,11 +1,11 @@
 import { css, html, nothing, PhxElement } from "@phoedox/sdk";
 import { fill, tr, type Texts } from "./texts";
 import {
-  boxLines, H, handleBranch, handleLabel, handleRect, linkPath, neighbour, readSpec, specText, toggleLists, W,
-  type Box, type Chart, type Spec, type Toggles, type View,
+  boxLines, H, handleBranch, handleLabel, handleRect, linkPath, neighbour, readSpec, relDash, relPillWidth, specText, toggleLists, W,
+  type Box, type Chart, type Link, type Rel, type Spec, type Toggles, type View,
 } from "./tree-model";
 
-interface Item { label?: string; text: string; slug?: string; note?: string }
+interface Item { label?: string; text: string; slug?: string; note?: string; rel?: Rel }
 interface Card { slug: string; name: string; life?: string; parents: Item[]; partners: Item[]; children: Item[]; siblings: Item[] }
 interface Found { slug: string; name: string; born?: string; life?: string; place?: string }
 /** A step of the path: whose tree, with which branches opened or closed. */
@@ -102,6 +102,14 @@ export class FamilyTree extends PhxElement {
     .lk { fill: none; stroke: var(--muted); stroke-opacity: .55; stroke-width: 1.4; }
     .lk.p { stroke-dasharray: 3 3; }
     .lk.s { stroke-dasharray: 1 3; }
+    /* Children not by birth: drawn over the others, patterns as relDash(). */
+    .lk.adopted, .lk.foster, .lk.step { stroke-opacity: .9; stroke-linecap: round; }
+    .lk.adopted { stroke-dasharray: 6 4; }
+    .lk.foster { stroke-dasharray: 0.5 4; }
+    .lk.step { stroke-dasharray: 8 3 1 3; }
+    g.n .rel rect { fill: var(--surface); stroke: var(--muted); }
+    g.n .rel text { font-size: 9.5px; font-weight: 600; fill: var(--muted); }
+    .panel small.rel { color: var(--muted); }
     .zoom { position: absolute; right: 10px; bottom: 10px; display: grid; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; box-shadow: 0 2px 8px rgb(0 0 0 / .08); }
     .zoom .pct { font-size: 11px; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
     .mini { position: absolute; left: 10px; bottom: 10px; width: 160px; height: 104px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; box-shadow: 0 2px 8px rgb(0 0 0 / .08); }
@@ -267,7 +275,15 @@ export class FamilyTree extends PhxElement {
     }).join("");
     return `<rect class="box" width="${W}" height="${H}" rx="9"/><rect class="st" x="0" y="9" width="3.5" height="${H - 18}" rx="1.5"/>
       ${lines.map((l, i) => `<text class="${i ? "sub" : "nm"}" x="13" y="${21 + i * 16}">${esc(l)}</text>`).join("")}
-      ${b.half ? `<text class="half" x="${W - 10}" y="17" text-anchor="end">½<title>${esc(t.half_sibling)}</title></text>` : ""}${hs}`;
+      ${b.half ? `<text class="half" x="${W - 10}" y="17" text-anchor="end">½<title>${esc(t.half_sibling)}</title></text>` : ""}${this.relPill(b)}${hs}`;
+  }
+
+  /** Marker of an adopted, foster or step child, on the top edge of the box. */
+  private relPill(b: Box) {
+    if (!b.rel) return "";
+    const t = this.t, label = t.rel_child[b.rel], w = relPillWidth(label);
+    return `<g class="rel"><title>${esc(t.rel_title[b.rel])}</title><rect x="${W - 10 - w}" y="-7" width="${w}" height="14" rx="7" stroke-dasharray="${relDash(b.rel)}"/>
+      <text x="${W - 10 - w / 2}" y="3.5" text-anchor="middle">${esc(label)}</text></g>`;
   }
 
   /** Draws a new chart; the anchor (or the root) keeps its place and new people grow out of it. */
@@ -305,7 +321,9 @@ export class FamilyTree extends PhxElement {
     const gone = [...this.els.keys()].filter((id) => !to.has(id));
     for (const id of gone) { from.set(id, old.get(id) ?? origin ?? { x: 0, y: 0 }); to.set(id, origin ?? old.get(id) ?? { x: 0, y: 0 }); }
     const links = ch.links;
-    gLinks.innerHTML = links.map((l) => `<path class="lk ${l.t === "p" ? "p" : l.t === "s" ? "s" : ""}"/>`).join("");
+    // A child not by birth: the stem stays solid (shared with siblings), the drop to them is styled.
+    const segs = links.flatMap((l): { l: Link; part: "all" | "stem" | "drop" }[] => (l.t === "c" && l.k ? [{ l, part: "stem" }, { l, part: "drop" }] : [{ l, part: "all" }]));
+    gLinks.innerHTML = segs.map((s) => `<path class="lk ${s.l.t === "p" ? "p" : s.l.t === "s" ? "s" : s.part === "drop" ? s.l.k : ""}"/>`).join("");
     const paths = [...gLinks.children];
     const step = (t: number) => {
       const e = ease(t), pos = new Map<string, Pt>();
@@ -319,7 +337,7 @@ export class FamilyTree extends PhxElement {
         if (gone.includes(id)) g.style.opacity = String(1 - e);
         else if (g.style.opacity !== "1") g.style.opacity = String(Math.max(Number(g.style.opacity) || 0, e));
       }
-      links.forEach((l, i) => paths[i].setAttribute("d", linkPath(l, pos)));
+      segs.forEach((s, i) => paths[i].setAttribute("d", linkPath(s.l, pos, s.part)));
       gLinks.style.opacity = t < 1 ? String(0.35 + 0.65 * e) : "1";
       this.shown = new Map([...pos].filter(([id]) => !gone.includes(id)));
       this.mini();
@@ -758,9 +776,9 @@ export class FamilyTree extends PhxElement {
     const b = id ? this.boxOf(id) : undefined;
     if (!id || !b || b.anonymous) return nothing;
     const c = this.card?.slug === b.slug ? this.card : null;
-    const list = (label: string, items: Item[] = []) => (items.length
+    const list = (label: string, items: Item[] = [], rel: (k: Rel) => string = (k) => t.rel_child[k]) => (items.length
       ? html`<h4>${label}</h4><ul>${items.map((it) => html`<li>${it.slug
-        ? html`<button @click=${() => this.pick(it.slug!)}>${it.text || it.note} ${it.label === "half" ? html`<small>(${t.half})</small>` : nothing}</button>`
+        ? html`<button @click=${() => this.pick(it.slug!)}>${it.text || it.note} ${it.label === "half" ? html`<small>(${t.half})</small>` : nothing}${it.rel ? html`<small class="rel">(${rel(it.rel)})</small>` : nothing}</button>`
         : html`${it.text}`}</li>`)}</ul>`
       : nothing);
     return html`<aside class="panel" aria-label=${b.name}>
@@ -771,7 +789,7 @@ export class FamilyTree extends PhxElement {
         ${!b.root ? html`<button class="btn" @click=${() => this.go(b.slug!)}>${this.icon("crosshair", 14)} ${t.center}</button>` : nothing}
         <button class="btn" @click=${() => this.sdk.ui.open(`e/${b.slug}`)}>${this.icon("external-link", 14)} ${t.open}</button>
       </div>
-      ${c ? html`${list(t.parents, c.parents)}${list(t.partners, c.partners)}${list(t.children, c.children)}${list(t.siblings, c.siblings)}` : nothing}
+      ${c ? html`${list(t.parents, c.parents, (k) => t.rel_parent[k])}${list(t.partners, c.partners)}${list(t.children, c.children)}${list(t.siblings, c.siblings)}` : nothing}
     </aside>`;
   }
 

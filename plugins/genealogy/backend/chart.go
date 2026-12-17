@@ -170,6 +170,9 @@ type Box struct {
 	// Side: left (father's side) or right; siblings' handles sit there.
 	Side    string   `json:"side,omitempty"`
 	Half    bool     `json:"half,omitempty"`
+	// Rel: the person is the adopted, foster or step child of the parents
+	// shown above them.
+	Rel string `json:"rel,omitempty"`
 	Handles []Handle `json:"handles,omitempty"`
 }
 
@@ -183,6 +186,8 @@ type Link struct {
 	Ps  []string `json:"ps,omitempty"`
 	C   string   `json:"c,omitempty"`
 	IDs []string `json:"ids,omitempty"`
+	// K on a child link: "adopted", "foster" or "step"; empty by birth.
+	K string `json:"k,omitempty"`
 }
 
 // Chart is a laid-out family tree.
@@ -599,13 +604,26 @@ func Layout(f *Family, s Spec, pv Privacy, lang string) Chart {
 			}
 		case "c":
 			var ps []string
+			var pars []*Person
 			for _, p := range pl.ps {
 				if ids[p] != "" {
 					ps = append(ps, ids[p])
+					pars = append(pars, p)
 				}
 			}
 			if ids[pl.c] != "" && len(ps) > 0 {
-				ch.Links = append(ch.Links, Link{T: "c", Ps: ps, C: ids[pl.c]})
+				k := ""
+				if !pv.Anonymous(pl.c) { // adoption is private for living people
+					k = pl.c.RelToAny(pars)
+				}
+				ch.Links = append(ch.Links, Link{T: "c", Ps: ps, C: ids[pl.c], K: k})
+				if k != "" {
+					for i := range ch.Boxes {
+						if ch.Boxes[i].ID == ids[pl.c] {
+							ch.Boxes[i].Rel = k
+						}
+					}
+				}
 			}
 		case "s":
 			var xs []string
@@ -673,7 +691,7 @@ func box(p *Person, pv Privacy, lang string) Box {
 		b.Name = p.Name
 	}
 	if bn := attr(p.Entity, "birth_name"); bn != "" && !strings.EqualFold(bn, p.Surname()) {
-		b.Born = map[bool]string{true: "geb. ", false: "née "}[lang == "de"] + bn
+		b.Born = map[bool]string{true: "geb. ", false: "born "}[lang == "de"] + bn
 	}
 	if pl := p.PlaceOf(relBorn); pl != nil {
 		b.Place = pl.Place.Name
@@ -798,7 +816,16 @@ func LinkPath(l Link, pos map[string]pt) string {
 		sx, sy = n.x+boxW/2, n.y+boxH
 	}
 	bus := c.y - (rowH-boxH)/2 + 4
-	return fmt.Sprintf("M%s %sV%sH%sV%s", num(sx), num(sy), num(bus), num(c.x+boxW/2), num(c.y))
+	return fmt.Sprintf("M%s %sV%sH%s", num(sx), num(sy), num(bus), num(c.x+boxW/2)) + fmt.Sprintf("M%s %sV%s", num(c.x+boxW/2), num(bus), num(c.y))
+}
+
+// ChildPathParts splits a child link into the stem from the parents (shared
+// with siblings, drawn solid) and the drop to the child.
+func ChildPathParts(d string) (stem, drop string) {
+	if i := strings.LastIndex(d, "M"); i > 0 {
+		return d[:i], d[i:]
+	}
+	return d, ""
 }
 
 // HandleLabel is the text of a handle ("+", "−", "+3", "↑").
@@ -855,14 +882,19 @@ func SVG(ch Chart, lang string) string {
 		if d == "" {
 			continue
 		}
-		dash := ""
+		dash, op := "", ".55"
 		switch l.T {
 		case "p":
 			dash = ";stroke-dasharray:3 3"
 		case "s":
 			dash = ";stroke-dasharray:1 3"
 		}
-		fmt.Fprintf(&b, `<path d="%s" style="fill:none;stroke:var(--muted);stroke-opacity:.55;stroke-width:1.4%s"/>`, d, dash)
+		if l.K != "" {
+			stem, drop := ChildPathParts(d)
+			fmt.Fprintf(&b, `<path d="%s" style="fill:none;stroke:var(--muted);stroke-opacity:.55;stroke-width:1.4"/>`, stem)
+			d, dash, op = drop, ";stroke-dasharray:"+RelDash(l.K)+";stroke-linecap:round", ".9"
+		}
+		fmt.Fprintf(&b, `<path d="%s" style="fill:none;stroke:var(--muted);stroke-opacity:%s;stroke-width:1.4%s"/>`, d, op, dash)
 	}
 	for _, x := range ch.Boxes {
 		stripe := "var(--line)"
@@ -892,6 +924,12 @@ func SVG(ch Chart, lang string) string {
 		if x.Half {
 			fmt.Fprintf(&b, `<text x="%s" y="17" text-anchor="end" style="font-size:10px;font-weight:700;fill:var(--muted)">½</text>`, num(boxW-10))
 		}
+		if x.Rel != "" {
+			t := RelLabel(x.Rel, lang)
+			pw := RelPillWidth(t)
+			fmt.Fprintf(&b, `<rect x="%s" y="-7" width="%s" height="14" rx="7" style="fill:var(--surface);stroke:var(--muted);stroke-dasharray:%s"/>`, num(boxW-10-pw), num(pw), RelDash(x.Rel))
+			fmt.Fprintf(&b, `<text x="%s" y="3.5" text-anchor="middle" style="font-size:9.5px;font-weight:600;fill:var(--muted)">%s</text>`, num(boxW-10-pw/2), esc(t))
+		}
 		for _, hd := range x.Handles {
 			if hd.Open {
 				continue
@@ -903,9 +941,37 @@ func SVG(ch Chart, lang string) string {
 		b.WriteString(`</g>`)
 	}
 	b.WriteString(`</g></svg>`)
-	_ = lang
 	return b.String()
 }
+
+// RelDash is the line pattern of a child that is not a child by birth:
+// adopted dashed, foster dotted, step dash-dot.
+func RelDash(k string) string {
+	switch k {
+	case "adopted":
+		return "6 4"
+	case "foster":
+		return "0.5 4"
+	}
+	return "8 3 1 3"
+}
+
+// RelLabel is the marker on the box of an adopted, foster or step child.
+func RelLabel(k, lang string) string {
+	de := lang == "de"
+	switch k {
+	case "adopted":
+		return map[bool]string{true: "adoptiert", false: "adopted"}[de]
+	case "foster":
+		return map[bool]string{true: "Pflegekind", false: "foster"}[de]
+	case "step":
+		return map[bool]string{true: "Stiefkind", false: "stepchild"}[de]
+	}
+	return ""
+}
+
+// RelPillWidth is the width of the marker for a label.
+func RelPillWidth(t string) float64 { return float64(len([]rune(t)))*5.4 + 12 }
 
 // BoxLines are the text lines of a box: name, life with birth name, place.
 func BoxLines(x Box) []string {

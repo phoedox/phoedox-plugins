@@ -302,6 +302,8 @@ type CardItem struct {
 	Text  string `json:"text"`
 	Slug  string `json:"slug,omitempty"`
 	Note  string `json:"note,omitempty"`
+	// Rel: parent or child not by birth ("adopted", "foster", "step").
+	Rel string `json:"rel,omitempty"`
 }
 
 // Card collects a person's facts and relatives for the entry view.
@@ -342,7 +344,9 @@ func Card(f *Family, p *Person, now, years int, lg string) CardData {
 		return CardItem{Label: label, Text: q.DisplayName(lg), Slug: q.Slug, Note: q.Life()}
 	}
 	for _, q := range parentsOrdered(p) {
-		c.Parents = append(c.Parents, person(q, attr(q.Entity, "sex")))
+		it := person(q, attr(q.Entity, "sex"))
+		it.Rel = p.RelTo(q)
+		c.Parents = append(c.Parents, it)
 	}
 	for _, pa := range p.Partners {
 		it := person(pa.With, edgeAttr(pa.Attrs, "type"))
@@ -352,7 +356,9 @@ func Card(f *Family, p *Person, now, years int, lg string) CardData {
 		c.Partners = append(c.Partners, it)
 	}
 	for _, q := range p.Children {
-		c.Children = append(c.Children, person(q, ""))
+		it := person(q, "")
+		it.Rel = q.RelTo(p)
+		c.Children = append(c.Children, it)
 	}
 	for _, q := range f.Siblings(p) {
 		label := ""

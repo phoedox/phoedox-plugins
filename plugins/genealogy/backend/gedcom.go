@@ -241,6 +241,19 @@ func ImportGEDCOM(src, source string) (AddInput, int, error) {
 		in.People = append(in.People, p)
 		people++
 	}
+	// How a child belongs to a family: FAMC … PEDI adopted|foster (GEDCOM 5.5)
+	// in the person, or _FREL/_MREL under CHIL (several programs).
+	pedi := map[string]string{}
+	for _, r := range roots {
+		if r.tag != "INDI" || r.xref == "" {
+			continue
+		}
+		for _, fc := range r.all("FAMC") {
+			if k := ParentKind(fc.val("PEDI")); k != "" {
+				pedi[r.xref+"|"+fc.value] = k
+			}
+		}
+	}
 	for _, r := range roots {
 		if r.tag != "FAM" {
 			continue
@@ -262,10 +275,15 @@ func ImportGEDCOM(src, source string) (AddInput, int, error) {
 			in.Partners = append(in.Partners, pa)
 		}
 		for _, c := range r.all("CHIL") {
-			for _, par := range []string{h, w} {
-				if par != "" {
-					in.Parents = append(in.Parents, ParentIn{Child: c.value, Parent: par})
+			for i, par := range []string{h, w} {
+				if par == "" {
+					continue
 				}
+				k := ParentKind(c.val([]string{"_FREL", "_MREL"}[i]))
+				if k == "" {
+					k = pedi[c.value+"|"+r.xref]
+				}
+				in.Parents = append(in.Parents, ParentIn{Child: c.value, Parent: par, Type: k})
 			}
 		}
 	}
@@ -517,6 +535,9 @@ func ExportGEDCOM(f *Family, mode string, now, years int, root *Person) string {
 			for _, k := range fm.kids {
 				if k == p {
 					w(1, "FAMC", famID[fm])
+					if rel := p.RelToAny(famParents(fm.a, fm.b)); !pv.Anonymous(p) && (rel == "adopted" || rel == "foster") {
+						w(2, "PEDI", rel)
+					}
 				}
 			}
 		}
@@ -596,5 +617,16 @@ func relatedTo(root *Person) []*Person {
 		}
 	}
 	sortPeople(out)
+	return out
+}
+
+// famParents are the known parents of a family.
+func famParents(a, b *Person) []*Person {
+	var out []*Person
+	for _, p := range []*Person{a, b} {
+		if p != nil {
+			out = append(out, p)
+		}
+	}
 	return out
 }

@@ -9,8 +9,16 @@ export interface Handle { act: "up" | "sibs" | "down" | "tree"; open?: boolean; 
 export interface Box {
   id: string; slug?: string; x: number; y: number; w: number; h: number; name: string; born?: string; life?: string; place?: string;
   sex?: string; root?: boolean; anonymous?: boolean; role: "focus" | "line" | "sib" | "desc" | "partner"; side?: string; half?: boolean; handles?: Handle[];
+  /** Adopted, foster or step child of the parents shown above. */
+  rel?: Rel;
 }
-export interface Link { t: "p" | "c" | "s"; a?: string; b?: string; ps?: string[]; c?: string; ids?: string[] }
+export type Rel = "adopted" | "foster" | "step";
+export interface Link { t: "p" | "c" | "s"; a?: string; b?: string; ps?: string[]; c?: string; ids?: string[]; k?: Rel }
+
+/** Line pattern of a child not by birth: adopted dashed, foster dotted, step dash-dot (as the server picture). */
+export const relDash = (k: Rel) => (k === "adopted" ? "6 4" : k === "foster" ? "0.5 4" : "8 3 1 3");
+/** Width of the marker on a box for its label. */
+export const relPillWidth = (label: string) => [...label].length * 5.4 + 12;
 export interface Chart { title?: string; root?: string; view: View; generations: number; width: number; height: number; boxes: Box[]; links: Link[]; missing?: string }
 
 /** slug → branch → open (true) or closed (false). */
@@ -114,7 +122,9 @@ export function boxLines(b: Box): string[] {
 type Pt = { x: number; y: number };
 
 /** The SVG path of a link (the same as LinkPath in the backend). */
-export function linkPath(l: Link, pos: Map<string, Pt>): string {
+/** The path of a link; a child link splits into the stem from the parents
+ * and the drop to the child (styled for adopted, foster and step children). */
+export function linkPath(l: Link, pos: Map<string, Pt>, part: "all" | "stem" | "drop" = "all"): string {
   if (l.t === "p") {
     const a = pos.get(l.a!), b = pos.get(l.b!);
     if (!a || !b) return "";
@@ -137,6 +147,8 @@ export function linkPath(l: Link, pos: Map<string, Pt>): string {
   if (ps.length === 2 && R.x - L.x - W <= PG + 2) { sx = (L.x + W + R.x) / 2; sy = L.y + H / 2; }
   else { const n = ps.length === 2 && Math.abs(R.x - c.x) < Math.abs(L.x - c.x) ? R : L; sx = n.x + W / 2; sy = n.y + H; }
   const bus = c.y - (RH - H) / 2 + 4;
+  if (part === "stem") return `M${sx} ${sy}V${bus}H${c.x + W / 2}`;
+  if (part === "drop") return `M${c.x + W / 2} ${bus}V${c.y}`;
   return `M${sx} ${sy}V${bus}H${c.x + W / 2}V${c.y}`;
 }
 

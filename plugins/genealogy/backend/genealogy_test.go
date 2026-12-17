@@ -169,7 +169,7 @@ func TestAddFamilyAndTree(t *testing.T) {
 		t.Fatalf("siblings: %v", sib)
 	}
 	out := call(t, h, "genealogy.tree", map[string]any{"person": "@lena-mueller-1985", "generations": 4}).(string)
-	for _, want := range []string{"Lena Müller", "father: Peter Müller", "mother: Anna Maria Müller née Schmidt", "father: Georg Schmidt (@georg-schmidt-1890, 1890–1944)"} {
+	for _, want := range []string{"Lena Müller", "father: Peter Müller", "mother: Anna Maria Müller (born Schmidt)", "father: Georg Schmidt (@georg-schmidt-1890, 1890–1944)"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("tree lacks %q:\n%s", want, out)
 		}
