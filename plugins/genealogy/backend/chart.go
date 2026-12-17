@@ -477,12 +477,41 @@ func (l *layouter) anc(p *Person, core *blk, side string, d int) *blk {
 		l.placed[par] = true
 	}
 	f := parents[0]
-	FB := l.anc(f, l.unit(f, "left"), "left", d+1)
-	var MB *blk
 	var m *Person
 	if len(parents) == 2 {
 		m = parents[1]
-		MB = l.anc(m, l.unit(m, "right"), "right", d+1)
+	}
+	// Further parents (a step father, an adoptive mother …) stand right
+	// beside the main parent they are a partner of, inside that parent's
+	// block, so the parent's own siblings move outwards, not between them.
+	fcore := l.unit(f, "left")
+	var mcore *blk
+	if m != nil {
+		mcore = l.unit(m, "right")
+	}
+	for _, x := range extras {
+		eb := l.unit(x, "")
+		eb.nodes[0].role = "partner"
+		if mcore == nil || partnerOf(f, x) && !partnerOf(m, x) {
+			if mcore == nil {
+				fcore = fcore.merge(eb.shift(rightOf(fcore, eb, gapOf(partnerGap)), 0))
+			} else {
+				fcore = fcore.merge(eb.shift(-rightOf(eb, fcore, gapOf(partnerGap)), 0))
+			}
+			if partnerOf(f, x) {
+				fcore.links = append(fcore.links, plink{t: "p", a: x, b: f})
+			}
+		} else {
+			mcore = mcore.merge(eb.shift(rightOf(mcore, eb, gapOf(partnerGap)), 0))
+			if partnerOf(m, x) {
+				mcore.links = append(mcore.links, plink{t: "p", a: m, b: x})
+			}
+		}
+	}
+	FB := l.anc(f, fcore, "left", d+1)
+	var MB *blk
+	if m != nil {
+		MB = l.anc(m, mcore, "right", d+1)
 	}
 	mx := 0.0
 	if MB != nil {
@@ -528,21 +557,7 @@ func (l *layouter) anc(p *Person, core *blk, side string, d int) *blk {
 		g = g.merge(Ms.shift(dr, 0))
 		g.links = append(g.links, plink{t: "p", a: f, b: m})
 	}
-	// Further parents (a step father, an adoptive mother …) stand beside
-	// the main parent they are a partner of, without their own ancestors.
 	for _, x := range extras {
-		eb := l.unit(x, "")
-		eb.nodes[0].role = "partner"
-		eb = eb.shift(0, -1)
-		if f != nil && partnerOf(f, x) && (m == nil || !partnerOf(m, x)) {
-			g = g.merge(eb.shift(-rightOf(eb, g, gapOf(partnerGap)), 0))
-			g.links = append(g.links, plink{t: "p", a: x, b: f})
-		} else {
-			g = g.merge(eb.shift(rightOf(g, eb, gapOf(partnerGap)), 0))
-			if m != nil && partnerOf(m, x) {
-				g.links = append(g.links, plink{t: "p", a: m, b: x})
-			}
-		}
 		for _, k := range row0 {
 			if contains(k.Parents, x) {
 				g.links = append(g.links, plink{t: "c", ps: []*Person{x}, c: k, extra: true})
@@ -824,7 +839,7 @@ func mainParents(p *Person, parents []*Person) (main, extras []*Person) {
 		if partnerOf(first, q) {
 			s += 2
 		}
-		if sexRank(q) != sexRank(first) {
+		if sexRank(q) != sexRank(first) && sexRank(q) < 2 && sexRank(first) < 2 {
 			s++
 		}
 		if s > score {

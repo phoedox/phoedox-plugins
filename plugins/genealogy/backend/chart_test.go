@@ -439,3 +439,72 @@ func TestDivorcedPartnerLineDashed(t *testing.T) {
 		t.Fatalf("want exactly one dashed partner line:\n%s", svg)
 	}
 }
+
+// Further parents stand right beside their partner; the opened siblings of
+// the main parents move outwards instead of pushing the couple apart.
+func TestExtraParentsBesideTheirPartner(t *testing.T) {
+	h := setup(t)
+	person := func(ref, given, sur, sex, born string) map[string]any {
+		return map[string]any{"ref": ref, "given_names": given, "surname": sur, "sex": sex, "birth": map[string]any{"date": born}}
+	}
+	call(t, h, "genealogy.add_family", map[string]any{
+		"people": []map[string]any{
+			person("kid", "Ben", "Hahn", "male", "2005"),
+			person("fa", "Ralf", "Hahn", "male", "1968"), person("mo", "Nina", "Ost", "female", "1968"),
+			person("st", "Udo", "Pohl", "male", "1966"), person("sm", "Vera", "Kranz", "female", "1970"),
+			person("gf", "Egon", "Hahn", "male", "1940"), person("gm", "Gisela", "Fink", "female", "1942"),
+			person("of", "Horst", "Ost", "male", "1938"), person("om", "Inge", "Wahl", "female", "1940"),
+			person("b1", "Jens", "Hahn", "male", "1965"), person("b2", "Lea", "Hahn", "female", "1971"),
+			person("s1", "Kurt", "Ost", "male", "1964"), person("s2", "Pia", "Ost", "female", "1972"),
+		},
+		"parents": []map[string]any{
+			{"child": "kid", "parent": "fa"}, {"child": "kid", "parent": "mo"},
+			{"child": "kid", "parent": "st", "type": "step"}, {"child": "kid", "parent": "sm", "type": "step"},
+			{"child": "fa", "parent": "gf"}, {"child": "fa", "parent": "gm"}, {"child": "b1", "parent": "gf"}, {"child": "b1", "parent": "gm"}, {"child": "b2", "parent": "gf"}, {"child": "b2", "parent": "gm"},
+			{"child": "mo", "parent": "of"}, {"child": "mo", "parent": "om"}, {"child": "s1", "parent": "of"}, {"child": "s1", "parent": "om"}, {"child": "s2", "parent": "of"}, {"child": "s2", "parent": "om"},
+		},
+		"partners": []map[string]any{{"a": "fa", "b": "mo", "divorce_date": "2008"}, {"a": "mo", "b": "st"}, {"a": "fa", "b": "sm"}},
+	})
+	ch := call(t, h, "genealogy.chart", map[string]any{"person": "ben-hahn-2005", "view": "family", "generations": 3,
+		"open": []string{"@ralf-hahn-1968 siblings", "@nina-ost-1968 siblings"}}).(Chart)
+	checkChart(t, "extras", ch)
+	x := map[string]float64{}
+	for _, b := range ch.Boxes {
+		x[b.ID] = b.X
+	}
+	fa, mo, st, sm := x["ralf-hahn-1968"], x["nina-ost-1968"], x["udo-pohl-1966"], x["vera-kranz-1970"]
+	step := boxW + partnerGap
+	if math.Abs(st-mo-step) > 0.01 || math.Abs(fa-sm-step) > 0.01 {
+		t.Fatalf("extras not beside their partner: sm %v fa %v mo %v st %v", sm, fa, mo, st)
+	}
+	for _, s := range []string{"kurt-ost-1964", "pia-ost-1972"} {
+		if x[s] <= st {
+			t.Fatalf("%s between the parents: %v (step father %v)", s, x[s], st)
+		}
+	}
+	for _, s := range []string{"jens-hahn-1965", "lea-hahn-1971"} {
+		if x[s] >= sm {
+			t.Fatalf("%s between the parents: %v (step mother %v)", s, x[s], sm)
+		}
+	}
+	if mo-fa > step+branchGap+0.01 {
+		t.Fatalf("parents pushed apart: fa %v mo %v", fa, mo)
+	}
+}
+
+// A third parent of unknown sex does not win over the father just by order.
+func TestMainParentsPreferKnownSexPair(t *testing.T) {
+	mk := func(slug, sex string) *Person {
+		q := &Person{}
+		q.Slug, q.Attrs = slug, map[string]any{"sex": sex}
+		return q
+	}
+	kid, mo, x, fa := mk("kid", "female"), mk("mo", "female"), mk("x", ""), mk("fa", "male")
+	mo.Partners = []Partnership{{With: x}, {With: fa}}
+	x.Partners = []Partnership{{With: mo}}
+	fa.Partners = []Partnership{{With: mo}}
+	main, extras := mainParents(kid, []*Person{mo, x, fa})
+	if main[0] != fa || main[1] != mo || len(extras) != 1 || extras[0] != x {
+		t.Fatalf("main %s %s, extras %v", main[0].Slug, main[1].Slug, extras)
+	}
+}
