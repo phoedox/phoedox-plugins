@@ -153,15 +153,25 @@ export function linkPath(l: Link, pos: Map<string, Pt>, part: "all" | "stem" | "
   const ps = (l.ps ?? []).map((p) => pos.get(p)).filter((p): p is Pt => !!p);
   if (!ps.length) return "";
   const [L, R] = ps.length === 2 && ps[0].x > ps[1].x ? [ps[1], ps[0]] : [ps[0], ps[ps.length - 1]];
-  let sx: number, sy: number;
-  if (ps.length === 2 && R.x - L.x - W <= PG + 2) { sx = (L.x + W + R.x) / 2; sy = L.y + H / 2; }
-  else { const n = ps.length === 2 && Math.abs(R.x - c.x) < Math.abs(L.x - c.x) ? R : L; sx = n.x + W / 2; sy = n.y + H; }
   let bus = c.y - (RH - H) / 2 + 4, cx = c.x + W / 2;
-  // A further parent (step, adoptive …): its own line, a little lower, landing beside the main one.
-  if (l.extra) { bus += 10; cx += sx < cx ? -28 : 28; }
-  if (part === "stem") return `M${sx} ${sy}V${bus}H${cx}`;
+  let stem: string;
+  if (ps.length === 2 && R.x - L.x - W <= PG + 2) {
+    const sx = (L.x + W + R.x) / 2;
+    stem = `M${sx} ${L.y + H / 2}V${bus}H${cx}`;
+  } else if (ps.length === 2) {
+    // Parents far apart: a fork from both of them, the children hang from it.
+    const lx = L.x + W / 2, rx = R.x + W / 2;
+    stem = `M${lx} ${L.y + H}V${bus}H${rx}V${R.y + H}`;
+    if (cx < lx || cx > rx) stem += `M${cx < lx ? lx : rx} ${bus}H${cx}`;
+  } else {
+    const sx = L.x + W / 2;
+    // A further parent (step, adoptive …): its own line, a little lower, landing beside the main one.
+    if (l.extra) { bus += 10; cx += sx < cx ? -28 : 28; }
+    stem = `M${sx} ${L.y + H}V${bus}H${cx}`;
+  }
+  if (part === "stem") return stem;
   if (part === "drop") return `M${cx} ${bus}V${c.y}`;
-  return `M${sx} ${sy}V${bus}H${cx}V${c.y}`;
+  return `${stem}M${cx} ${bus}V${c.y}`;
 }
 
 /** The nearest box in a direction for arrow keys (same row left/right; parents up; children down). */

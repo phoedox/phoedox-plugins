@@ -50,13 +50,22 @@ describe("links and keys", () => {
 
   test("a couple side by side: straight line, children from between them", () => {
     expect(linkPath(links[0], pos)).toBe("M176 30H188");
-    expect(linkPath(links[1], pos)).toBe("M182 30V94H182V120");
+    expect(linkPath(links[1], pos)).toBe("M182 30V94H182M182 94V120");
   });
 
   test("far apart: a bracket above", () => {
     const far = new Map(pos);
     far.set("m", { x: 600, y: 0 });
     expect(linkPath(links[0], far)).toBe("M158 0V-11H618V0");
+  });
+
+  test("far apart: the child hangs from a fork of both parents", () => {
+    const far = new Map(pos);
+    far.set("m", { x: 600, y: 0 });
+    far.set("c", { x: 300, y: 120 });
+    expect(linkPath(links[1], far)).toBe("M88 60V94H688V60M388 94V120");
+    far.set("c", { x: 800, y: 120 });
+    expect(linkPath(links[1], far)).toBe("M88 60V94H688V60M688 94H888M888 94V120");
   });
 
   test("arrow keys walk the family", () => {

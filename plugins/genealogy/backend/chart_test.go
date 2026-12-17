@@ -567,3 +567,16 @@ func TestInnerAncestorsSiblingsOutside(t *testing.T) {
 		}
 	}
 }
+
+func TestFarApartParentsForkToChild(t *testing.T) {
+	pos := map[string]pt{"f": {0, 0}, "m": {600, 0}, "c": {300, 120}}
+	l := Link{T: "c", Ps: []string{"f", "m"}, C: "c"}
+	if got := LinkPath(l, pos); got != "M88.0 60.0V94.0H688.0V60.0M388.0 94.0V120.0" {
+		t.Fatalf("fork: %s", got)
+	}
+	pos["m"] = pt{188, 0}
+	pos["c"] = pt{94, 120}
+	if got := LinkPath(l, pos); got != "M182.0 30.0V94.0H182.0M182.0 94.0V120.0" {
+		t.Fatalf("couple side by side: %s", got)
+	}
+}

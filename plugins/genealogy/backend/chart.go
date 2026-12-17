@@ -1011,7 +1011,6 @@ func LinkPath(l Link, pos map[string]pt) string {
 	if len(ps) == 0 {
 		return ""
 	}
-	var sx, sy float64
 	L, R := ps[0], ps[0]
 	if len(ps) == 2 {
 		L, R = ps[0], ps[1]
@@ -1019,25 +1018,35 @@ func LinkPath(l Link, pos map[string]pt) string {
 			L, R = R, L
 		}
 	}
-	if len(ps) == 2 && R.x-L.x-boxW <= partnerGap+2 {
-		sx, sy = (L.x+boxW+R.x)/2, L.y+boxH/2
-	} else {
-		n := L
-		if len(ps) == 2 && math.Abs(R.x-c.x) < math.Abs(L.x-c.x) {
-			n = R
-		}
-		sx, sy = n.x+boxW/2, n.y+boxH
-	}
 	bus, cx := c.y-(rowH-boxH)/2+4, c.x+boxW/2
-	if l.Extra { // a further parent: its own line, a little lower, landing beside the main one
-		bus += extraDrop
-		if sx < cx {
-			cx -= extraShift
-		} else {
-			cx += extraShift
+	var stem string
+	switch {
+	case len(ps) == 2 && R.x-L.x-boxW <= partnerGap+2:
+		stem = fmt.Sprintf("M%s %sV%sH%s", num((L.x+boxW+R.x)/2), num(L.y+boxH/2), num(bus), num(cx))
+	case len(ps) == 2:
+		// Parents far apart: a fork from both of them, the children hang from it.
+		lx, rx := L.x+boxW/2, R.x+boxW/2
+		stem = fmt.Sprintf("M%s %sV%sH%sV%s", num(lx), num(L.y+boxH), num(bus), num(rx), num(R.y+boxH))
+		if cx < lx || cx > rx {
+			end := rx
+			if cx < lx {
+				end = lx
+			}
+			stem += fmt.Sprintf("M%s %sH%s", num(end), num(bus), num(cx))
 		}
+	default:
+		sx := L.x + boxW/2
+		if l.Extra { // a further parent: its own line, a little lower, landing beside the main one
+			bus += extraDrop
+			if sx < cx {
+				cx -= extraShift
+			} else {
+				cx += extraShift
+			}
+		}
+		stem = fmt.Sprintf("M%s %sV%sH%s", num(sx), num(L.y+boxH), num(bus), num(cx))
 	}
-	return fmt.Sprintf("M%s %sV%sH%s", num(sx), num(sy), num(bus), num(cx)) + fmt.Sprintf("M%s %sV%s", num(cx), num(bus), num(c.y))
+	return stem + fmt.Sprintf("M%s %sV%s", num(cx), num(bus), num(c.y))
 }
 
 // ChildPathParts splits a child link into the stem from the parents (shared
