@@ -2,7 +2,7 @@
 
 # Family tree
 
-`com.phoedox.genealogy` · version 0.3.5
+`com.phoedox.genealogy` · version 0.3.6
 
 A family tree in the project's knowledge graph, with help for AI clients to fill it from
 questions, uploaded documents, GEDCOM files and their own research.
@@ -32,7 +32,8 @@ questions, uploaded documents, GEDCOM files and their own research.
   ancestors or only the descendants. Single branches open and close with the small
   handles on each person (parents on top, siblings at the side, children below), and the
   block can keep chosen branches open (`open:`) or closed (`closed:`); "Expand all" opens
-  every branch (again: back to the default). In the web app the
+  every branch (again: back to the default). The father's relatives open to the left, the
+  mother's to the right, so no other family stands between a couple. In the web app the
   tree is a canvas: drag to move, Ctrl + wheel or pinch to zoom, fit to screen, full
   screen, an overview map (in the page's enlarged view the tree fills the dialog); the person clicked keeps their place while the tree
   rearranges. A path of the people visited goes back, "Find person …" searches the whole

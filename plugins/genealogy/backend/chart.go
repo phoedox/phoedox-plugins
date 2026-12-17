@@ -240,6 +240,9 @@ type blk struct {
 	nodes    []lnode
 	links    []plink
 	min, max map[int]float64
+	// out are siblings of an inner ancestor (a father's mother, a mother's
+	// father) that the caller places on the outer side of the whole branch.
+	out []*Person
 }
 
 // plink is a link between people before ids are known.
@@ -273,7 +276,7 @@ func (b *blk) shift(dx float64, dr int) *blk {
 		n.row += dr
 		o.add(n)
 	}
-	o.links = b.links
+	o.links, o.out = b.links, b.out
 	return o
 }
 
@@ -418,7 +421,11 @@ func (l *layouter) desc(p *Person, depth, def int, role, side string, of *Person
 
 // anc adds the siblings of p beside the core block and, while open, p's
 // parents above with their own siblings and parents (father left, mother right).
-func (l *layouter) anc(p *Person, core *blk, side string, d int) *blk {
+// outer is the side of the branch (the father's ancestors left, the mother's
+// right; empty for the focus): siblings of an ancestor on the inner side are
+// handed to the caller in out, which puts them outside the whole branch, so
+// no other family comes between a couple.
+func (l *layouter) anc(p *Person, core *blk, side, outer string, d int) *blk {
 	g := core
 	var sibs []*Person
 	if l.sibs(p, d) {
@@ -429,11 +436,14 @@ func (l *layouter) anc(p *Person, core *blk, side string, d int) *blk {
 			}
 		}
 	}
-	var left, right []*Person
-	switch side {
-	case "left":
+	var left, right, deferred []*Person
+	switch {
+	case outer != "" && side != outer:
+		deferred = append(deferred, sibs...)
+		sort.SliceStable(deferred, func(i, j int) bool { return deferred[i].Birth.Sort() < deferred[j].Birth.Sort() })
+	case side == "left":
 		left = append(left, sibs...)
-	case "right":
+	case side == "right":
 		right = append(right, sibs...)
 	default:
 		me := p.Birth.Sort()
@@ -459,7 +469,9 @@ func (l *layouter) anc(p *Person, core *blk, side string, d int) *blk {
 		sb := l.desc(s, 0, 0, "sib", sibSide, p)
 		g = g.merge(sb.shift(-rightOf(sb, g, gapOf(sibGap)), 0))
 	}
+	g.out = deferred
 	row0 := append([]*Person{p}, sibs...)
+	shown := append(append([]*Person{p}, left...), right...)
 	var parents []*Person
 	for _, par := range parentsOrdered(p) {
 		if !l.skip(par) {
@@ -508,10 +520,14 @@ func (l *layouter) anc(p *Person, core *blk, side string, d int) *blk {
 			}
 		}
 	}
-	FB := l.anc(f, fcore, "left", d+1)
+	fo, mo := outer, outer
+	if outer == "" {
+		fo, mo = "left", "right"
+	}
+	FB := l.anc(f, fcore, "left", fo, d+1)
 	var MB *blk
 	if m != nil {
-		MB = l.anc(m, mcore, "right", d+1)
+		MB = l.anc(m, mcore, "right", mo, d+1)
 	}
 	mx := 0.0
 	if MB != nil {
@@ -524,7 +540,7 @@ func (l *layouter) anc(p *Person, core *blk, side string, d int) *blk {
 		})
 	}
 	lo, hi := math.Inf(1), math.Inf(-1)
-	for _, k := range row0 {
+	for _, k := range shown {
 		x := g.xOf(k)
 		lo, hi = min(lo, x), max(hi, x)
 	}
@@ -556,6 +572,28 @@ func (l *layouter) anc(p *Person, core *blk, side string, d int) *blk {
 	if Ms != nil {
 		g = g.merge(Ms.shift(dr, 0))
 		g.links = append(g.links, plink{t: "p", a: f, b: m})
+	}
+	// Siblings of the inner parent go outside the whole branch, the oldest
+	// outermost.
+	for _, pb := range []struct {
+		b   *blk
+		par *Person
+	}{{Fs, f}, {Ms, m}} {
+		if pb.b == nil || len(pb.b.out) == 0 {
+			continue
+		}
+		sibs := pb.b.out
+		if outer == "left" {
+			for i := len(sibs) - 1; i >= 0; i-- {
+				sb := l.desc(sibs[i], 0, 0, "sib", "left", pb.par).shift(0, -1)
+				g = g.merge(sb.shift(-rightOf(sb, g, gapOf(sibGap)), 0))
+			}
+		} else {
+			for _, s := range sibs {
+				sb := l.desc(s, 0, 0, "sib", "right", pb.par).shift(0, -1)
+				g = g.merge(sb.shift(rightOf(g, sb, gapOf(sibGap)), 0))
+			}
+		}
 	}
 	for _, x := range extras {
 		for _, k := range row0 {
@@ -601,7 +639,7 @@ func Layout(f *Family, s Spec, pv Privacy, lang string) Chart {
 	ch.Root = root.Slug
 	l := &layouter{f: f, s: s, pv: pv, placed: map[*Person]bool{}}
 	core := l.desc(root, 0, l.downDefault(), "focus", "", nil)
-	b := l.anc(root, core, "both", 0)
+	b := l.anc(root, core, "both", "", 0)
 
 	// Positions: top left at the margin.
 	minX, minRow := math.Inf(1), math.MaxInt

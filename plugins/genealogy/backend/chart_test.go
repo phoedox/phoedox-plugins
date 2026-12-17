@@ -508,3 +508,62 @@ func TestMainParentsPreferKnownSexPair(t *testing.T) {
 		t.Fatalf("main %s %s, extras %v", main[0].Slug, main[1].Slug, extras)
 	}
 }
+
+// Opened siblings of a father's mother or a mother's father stand outside
+// the whole branch: no other family comes between the parents.
+func TestInnerAncestorsSiblingsOutside(t *testing.T) {
+	h := setup(t)
+	pp := func(ref, g, s, sex, b string) map[string]any {
+		return map[string]any{"ref": ref, "given_names": g, "surname": s, "sex": sex, "birth": map[string]any{"date": b}}
+	}
+	par := func(c, p string) map[string]any { return map[string]any{"child": c, "parent": p} }
+	call(t, h, "genealogy.add_family", map[string]any{
+		"people": []map[string]any{
+			pp("finn", "Finn", "Albers", "male", "2005"), pp("paul", "Paul", "Albers", "male", "1968"), pp("sara", "Sara", "Vogt", "female", "1968"),
+			pp("gerd", "Gerd", "Albers", "male", "1940"), pp("hanna", "Hanna", "Brueck", "female", "1942"),
+			pp("bernd", "Bernd", "Vogt", "male", "1938"), pp("ute", "Ute", "Lang", "female", "1941"),
+			pp("hv", "Heinz", "Brueck", "male", "1910"), pp("hm", "Hilde", "Brueck", "female", "1915"),
+			pp("olga", "Olga", "Brueck", "female", "1945"), pp("werner", "Werner", "Stein", "male", "1943"),
+			pp("kerstin", "Kerstin", "Stein", "female", "1963"), pp("herbert", "Herbert", "Lutz", "male", "1961"),
+			pp("andi", "Andi", "Lutz", "male", "1990"),
+			pp("bv", "Bruno", "Vogt", "male", "1905"), pp("bm", "Berta", "Vogt", "female", "1908"),
+			pp("fritz", "Fritz", "Vogt", "male", "1935"), pp("knut", "Knut", "Vogt", "male", "1967"),
+			pp("rita", "Rita", "Vogt", "female", "1970"),
+		},
+		"parents": []map[string]any{
+			par("finn", "paul"), par("finn", "sara"), par("paul", "gerd"), par("paul", "hanna"), par("sara", "bernd"), par("sara", "ute"), par("rita", "bernd"), par("rita", "ute"),
+			par("hanna", "hv"), par("hanna", "hm"), par("olga", "hv"), par("olga", "hm"),
+			par("kerstin", "olga"), par("kerstin", "werner"), par("andi", "kerstin"), par("andi", "herbert"),
+			par("bernd", "bv"), par("bernd", "bm"), par("fritz", "bv"), par("fritz", "bm"), par("knut", "fritz"),
+		},
+		"partners": []map[string]any{{"a": "paul", "b": "sara"}, {"a": "gerd", "b": "hanna"}, {"a": "bernd", "b": "ute"}, {"a": "olga", "b": "werner"}, {"a": "kerstin", "b": "herbert"}},
+	})
+	for _, gens := range []int{3, 4} {
+		ch := call(t, h, "genealogy.chart", map[string]any{"person": "finn-albers-2005", "view": "family", "generations": gens,
+			"open": []string{"@hanna-brueck-1942 siblings", "@olga-brueck-1945 children", "@kerstin-stein-1963 children", "@bernd-vogt-1938 siblings", "@fritz-vogt-1935 children", "@sara-vogt-1968 siblings"}}).(Chart)
+		checkChart(t, "inner", ch)
+		x, y := map[string]float64{}, map[string]float64{}
+		for _, b := range ch.Boxes {
+			x[b.ID], y[b.ID] = b.X, b.Y
+		}
+		paul, sara := x["paul-albers-1968"], x["sara-vogt-1968"]
+		for id := range x {
+			if y[id] == y["paul-albers-1968"] && x[id] > paul && x[id] < sara {
+				t.Fatalf("gens %d: %s between the parents: %v", gens, id, x)
+			}
+		}
+		if gens == 3 && sara-paul > 2*boxW+partnerGap+branchGap+0.01 {
+			t.Fatalf("gens %d: parents apart: paul %v sara %v (%v)", gens, paul, sara, x)
+		}
+		for _, id := range []string{"olga-brueck-1945", "kerstin-stein-1963", "andi-lutz-1990"} {
+			if _, ok := x[id]; !ok || x[id] >= x["gerd-albers-1940"] && x[id] >= paul {
+				t.Fatalf("gens %d: %s not on the father's outer side: %v", gens, id, x)
+			}
+		}
+		for _, id := range []string{"fritz-vogt-1935", "knut-vogt-1967"} {
+			if _, ok := x[id]; !ok || x[id] <= x["ute-lang-1941"] && x[id] <= sara {
+				t.Fatalf("gens %d: %s not on the mother's outer side: %v", gens, id, x)
+			}
+		}
+	}
+}
