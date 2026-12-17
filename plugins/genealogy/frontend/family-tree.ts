@@ -324,8 +324,8 @@ export class FamilyTree extends PhxElement {
     for (const id of gone) { from.set(id, old.get(id) ?? origin ?? { x: 0, y: 0 }); to.set(id, origin ?? old.get(id) ?? { x: 0, y: 0 }); }
     const links = ch.links;
     // A child not by birth: the stem stays solid (shared with siblings), the drop to them is styled.
-    const segs = links.flatMap((l): { l: Link; part: "all" | "stem" | "drop" }[] => (l.t === "c" && l.k ? [{ l, part: "stem" }, { l, part: "drop" }] : [{ l, part: "all" }]));
-    gLinks.innerHTML = segs.map((s) => `<path class="lk ${s.l.t === "p" ? "p" : s.l.t === "s" ? "s" : s.part === "drop" ? s.l.k : ""}"/>`).join("");
+    const segs = links.flatMap((l): { l: Link; part: "all" | "stem" | "drop" }[] => (l.t === "c" && l.k && !l.extra ? [{ l, part: "stem" }, { l, part: "drop" }] : [{ l, part: "all" }]));
+    gLinks.innerHTML = segs.map((s) => `<path class="lk ${s.l.t === "p" ? "p" : s.l.t === "s" ? "s" : s.part === "drop" || s.l.extra ? s.l.k ?? "" : ""}"/>`).join("");
     const paths = [...gLinks.children];
     const step = (t: number) => {
       const e = ease(t), pos = new Map<string, Pt>();

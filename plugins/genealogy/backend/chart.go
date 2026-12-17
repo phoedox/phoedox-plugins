@@ -192,6 +192,9 @@ type Link struct {
 	IDs []string `json:"ids,omitempty"`
 	// K on a child link: "adopted", "foster" or "step"; empty by birth.
 	K string `json:"k,omitempty"`
+	// Extra: the line comes from a further parent beside the two main
+	// parents; it runs a little lower and lands beside the other line.
+	Extra bool `json:"extra,omitempty"`
 }
 
 // Chart is a laid-out family tree.
@@ -212,6 +215,8 @@ type Chart struct {
 const (
 	boxW, boxH = 176.0, 60.0
 	partnerGap = 12.0  // between partners
+	extraDrop  = 10.0  // a further parent's line runs this much lower
+	extraShift = 28.0  // and lands this far beside the middle of the child
 	sibGap     = 22.0  // between siblings and their families
 	branchGap  = 46.0  // between the father's and the mother's side
 	rowH       = 120.0 // from one generation to the next
@@ -242,6 +247,9 @@ type plink struct {
 	ps   []*Person
 	c    *Person
 	ids  []*Person
+	// extra: a child line from a further parent (a step or adoptive parent
+	// beside the two main parents).
+	extra bool
 }
 
 func newBlk() *blk { return &blk{min: map[int]float64{}, max: map[int]float64{}} }
@@ -462,10 +470,8 @@ func (l *layouter) anc(p *Person, core *blk, side string, d int) *blk {
 		}
 		return g
 	}
-	if len(parents) > 2 {
-		parents = parents[:2]
-	}
-	for _, par := range parents {
+	parents, extras := mainParents(p, parents)
+	for _, par := range append(append([]*Person(nil), parents...), extras...) {
 		l.placed[par] = true
 	}
 	f := parents[0]
@@ -519,6 +525,27 @@ func (l *layouter) anc(p *Person, core *blk, side string, d int) *blk {
 	if Ms != nil {
 		g = g.merge(Ms.shift(dr, 0))
 		g.links = append(g.links, plink{t: "p", a: f, b: m})
+	}
+	// Further parents (a step father, an adoptive mother …) stand beside
+	// the main parent they are a partner of, without their own ancestors.
+	for _, x := range extras {
+		eb := l.unit(x, "")
+		eb.nodes[0].role = "partner"
+		eb = eb.shift(0, -1)
+		if f != nil && partnerOf(f, x) && (m == nil || !partnerOf(m, x)) {
+			g = g.merge(eb.shift(-rightOf(eb, g, gapOf(partnerGap)), 0))
+			g.links = append(g.links, plink{t: "p", a: x, b: f})
+		} else {
+			g = g.merge(eb.shift(rightOf(g, eb, gapOf(partnerGap)), 0))
+			if m != nil && partnerOf(m, x) {
+				g.links = append(g.links, plink{t: "p", a: m, b: x})
+			}
+		}
+		for _, k := range row0 {
+			if contains(k.Parents, x) {
+				g.links = append(g.links, plink{t: "c", ps: []*Person{x}, c: k, extra: true})
+			}
+		}
 	}
 	for _, k := range row0 {
 		var ps []*Person
@@ -620,8 +647,8 @@ func Layout(f *Family, s Spec, pv Privacy, lang string) Chart {
 				if !pv.Anonymous(pl.c) { // adoption is private for living people
 					k = pl.c.RelToAny(pars)
 				}
-				ch.Links = append(ch.Links, Link{T: "c", Ps: ps, C: ids[pl.c], K: k})
-				if k != "" {
+				ch.Links = append(ch.Links, Link{T: "c", Ps: ps, C: ids[pl.c], K: k, Extra: pl.extra})
+				if k != "" && !pl.extra {
 					for i := range ch.Boxes {
 						if ch.Boxes[i].ID == ids[pl.c] {
 							ch.Boxes[i].Rel = k
@@ -774,6 +801,67 @@ func halfSiblings(a, b *Person) bool {
 	return false
 }
 
+// mainParents picks the two parents drawn above a person: parents by
+// birth first, then a pair of father and mother, then partners. The others
+// come back as extras (at most two), drawn beside them.
+func mainParents(p *Person, parents []*Person) (main, extras []*Person) {
+	if len(parents) <= 2 {
+		return orderBySex(parents), nil
+	}
+	bio := func(q *Person) bool { return p.RelTo(q) == "" }
+	cand := append([]*Person(nil), parents...)
+	sort.SliceStable(cand, func(i, j int) bool { return bio(cand[i]) && !bio(cand[j]) })
+	first := cand[0]
+	best, score := -1, -1
+	for i, q := range cand[1:] {
+		s := 0
+		if bio(q) == bio(first) {
+			s += 4
+		}
+		if partnerOf(first, q) {
+			s += 2
+		}
+		if sexRank(q) != sexRank(first) {
+			s++
+		}
+		if s > score {
+			best, score = i+1, s
+		}
+	}
+	main = orderBySex([]*Person{first, cand[best]})
+	for _, q := range parents {
+		if q != main[0] && q != main[1] && len(extras) < 2 {
+			extras = append(extras, q)
+		}
+	}
+	return main, extras
+}
+
+func partnerOf(a, b *Person) bool {
+	for _, pa := range a.Partners {
+		if pa.With == b {
+			return true
+		}
+	}
+	return false
+}
+
+func sexRank(q *Person) int {
+	switch attr(q.Entity, "sex") {
+	case "male":
+		return 0
+	case "female":
+		return 1
+	}
+	return 2
+}
+
+func orderBySex(ps []*Person) []*Person {
+	out := append([]*Person(nil), ps...)
+	sort.SliceStable(out, func(i, j int) bool { return sexRank(out[i]) < sexRank(out[j]) })
+	return out
+}
+
 // parentsOrdered puts fathers left of mothers.
 func parentsOrdered(p *Person) []*Person {
 	out := append([]*Person(nil), p.Parents...)
@@ -872,8 +960,16 @@ func LinkPath(l Link, pos map[string]pt) string {
 		}
 		sx, sy = n.x+boxW/2, n.y+boxH
 	}
-	bus := c.y - (rowH-boxH)/2 + 4
-	return fmt.Sprintf("M%s %sV%sH%s", num(sx), num(sy), num(bus), num(c.x+boxW/2)) + fmt.Sprintf("M%s %sV%s", num(c.x+boxW/2), num(bus), num(c.y))
+	bus, cx := c.y-(rowH-boxH)/2+4, c.x+boxW/2
+	if l.Extra { // a further parent: its own line, a little lower, landing beside the main one
+		bus += extraDrop
+		if sx < cx {
+			cx -= extraShift
+		} else {
+			cx += extraShift
+		}
+	}
+	return fmt.Sprintf("M%s %sV%sH%s", num(sx), num(sy), num(bus), num(cx)) + fmt.Sprintf("M%s %sV%s", num(cx), num(bus), num(c.y))
 }
 
 // ChildPathParts splits a child link into the stem from the parents (shared
@@ -947,7 +1043,9 @@ func SVG(ch Chart, lang string) string {
 		case "s":
 			dash = ";stroke-dasharray:1 3"
 		}
-		if l.K != "" {
+		if l.K != "" && l.Extra { // a further parent's own line: styled all the way
+			dash, op = ";stroke-dasharray:"+RelDash(l.K)+";stroke-linecap:round", ".9"
+		} else if l.K != "" {
 			stem, drop := ChildPathParts(d)
 			fmt.Fprintf(&b, `<path d="%s" style="fill:none;stroke:var(--muted);stroke-opacity:.55;stroke-width:1.4"/>`, stem)
 			d, dash, op = drop, ";stroke-dasharray:"+RelDash(l.K)+";stroke-linecap:round", ".9"

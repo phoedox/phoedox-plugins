@@ -17,7 +17,11 @@ export interface Box {
   rel?: Rel;
 }
 export type Rel = "adopted" | "foster" | "step";
-export interface Link { t: "p" | "c" | "s"; a?: string; b?: string; ps?: string[]; c?: string; ids?: string[]; k?: Rel }
+export interface Link {
+  t: "p" | "c" | "s"; a?: string; b?: string; ps?: string[]; c?: string; ids?: string[]; k?: Rel;
+  /** From a further parent beside the two main parents. */
+  extra?: boolean;
+}
 
 /** Line pattern of a child not by birth: adopted dashed, foster dotted, step dash-dot (as the server picture). */
 export const relDash = (k: Rel) => (k === "adopted" ? "6 4" : k === "foster" ? "0.5 4" : "8 3 1 3");
@@ -150,10 +154,12 @@ export function linkPath(l: Link, pos: Map<string, Pt>, part: "all" | "stem" | "
   let sx: number, sy: number;
   if (ps.length === 2 && R.x - L.x - W <= PG + 2) { sx = (L.x + W + R.x) / 2; sy = L.y + H / 2; }
   else { const n = ps.length === 2 && Math.abs(R.x - c.x) < Math.abs(L.x - c.x) ? R : L; sx = n.x + W / 2; sy = n.y + H; }
-  const bus = c.y - (RH - H) / 2 + 4;
-  if (part === "stem") return `M${sx} ${sy}V${bus}H${c.x + W / 2}`;
-  if (part === "drop") return `M${c.x + W / 2} ${bus}V${c.y}`;
-  return `M${sx} ${sy}V${bus}H${c.x + W / 2}V${c.y}`;
+  let bus = c.y - (RH - H) / 2 + 4, cx = c.x + W / 2;
+  // A further parent (step, adoptive …): its own line, a little lower, landing beside the main one.
+  if (l.extra) { bus += 10; cx += sx < cx ? -28 : 28; }
+  if (part === "stem") return `M${sx} ${sy}V${bus}H${cx}`;
+  if (part === "drop") return `M${cx} ${bus}V${c.y}`;
+  return `M${sx} ${sy}V${bus}H${cx}V${c.y}`;
 }
 
 /** The nearest box in a direction for arrow keys (same row left/right; parents up; children down). */

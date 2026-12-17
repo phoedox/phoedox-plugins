@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"math/rand"
+	"slices"
 	"strings"
 	"testing"
 
@@ -343,5 +344,64 @@ func TestCoupleChildrenHandleCentred(t *testing.T) {
 	}
 	if centred == 0 {
 		t.Fatal("no couple handle was centred")
+	}
+}
+
+// A step father beside the parents by birth: the mother is not dropped,
+// the step father stands beside her with his own line to the child.
+func TestStepParentBesideParents(t *testing.T) {
+	h := setup(t)
+	call(t, h, "genealogy.add_family", map[string]any{
+		"people": []map[string]any{
+			{"ref": "lotte", "given_names": "Lotte", "surname": "Krause", "sex": "female", "birth": map[string]any{"date": "1890"}, "death": map[string]any{"date": "1970"}},
+			{"ref": "emil", "given_names": "Emil", "surname": "Krause", "sex": "male", "birth": map[string]any{"date": "1860"}, "death": map[string]any{"date": "1892"}},
+			{"ref": "frieda", "given_names": "Frieda", "surname": "Lenz", "sex": "female", "birth": map[string]any{"date": "1865"}, "death": map[string]any{"date": "1930"}},
+			{"ref": "otto", "given_names": "Otto", "surname": "Lenz", "sex": "male", "birth": map[string]any{"date": "1858"}, "death": map[string]any{"date": "1925"}},
+		},
+		"parents": []map[string]any{
+			{"child": "lotte", "parent": "emil"},
+			{"child": "lotte", "parent": "otto", "type": "step"},
+			{"child": "lotte", "parent": "frieda"},
+		},
+		"partners": []map[string]any{{"a": "emil", "b": "frieda"}, {"a": "frieda", "b": "otto"}},
+	})
+	ch := call(t, h, "genealogy.chart", map[string]any{"person": "lotte-krause-1890", "view": "family", "generations": 2}).(Chart)
+	checkChart(t, "step", ch)
+	box := map[string]Box{}
+	for _, b := range ch.Boxes {
+		box[b.ID] = b
+	}
+	emil, frieda, otto, lotte := box["emil-krause-1860"], box["frieda-lenz-1865"], box["otto-lenz-1858"], box["lotte-krause-1890"]
+	if emil.ID == "" || frieda.ID == "" || otto.ID == "" {
+		t.Fatalf("parents missing: %v", ch.Boxes)
+	}
+	if !(emil.X < frieda.X && frieda.X < otto.X) || otto.Y != frieda.Y || otto.Role != "partner" || lotte.Rel != "" {
+		t.Fatalf("placement emil %v frieda %v otto %v lotte rel %q", emil.X, frieda.X, otto.X, lotte.Rel)
+	}
+	var main, extra, partner bool
+	for _, l := range ch.Links {
+		switch {
+		case l.T == "c" && l.C == lotte.ID && !l.Extra:
+			main = len(l.Ps) == 2 && l.K == "" && slices.Contains(l.Ps, emil.ID) && slices.Contains(l.Ps, frieda.ID)
+		case l.T == "c" && l.C == lotte.ID && l.Extra:
+			extra = len(l.Ps) == 1 && l.Ps[0] == otto.ID && l.K == "step"
+		case l.T == "p" && (l.A == frieda.ID && l.B == otto.ID || l.A == otto.ID && l.B == frieda.ID):
+			partner = true
+		}
+	}
+	if !main || !extra || !partner {
+		t.Fatalf("links main %v extra %v partner %v: %+v", main, extra, partner, ch.Links)
+	}
+	pos := map[string]pt{}
+	for _, b := range ch.Boxes {
+		pos[b.ID] = pt{b.X, b.Y}
+	}
+	for _, l := range ch.Links {
+		if l.T == "c" && l.Extra && !strings.HasSuffix(LinkPath(l, pos), "V"+num(lotte.Y)) {
+			t.Fatalf("extra path %s", LinkPath(l, pos))
+		}
+	}
+	if !strings.Contains(SVG(ch, "en"), "8 3 1 3") {
+		t.Fatal("step line not dash-dotted")
 	}
 }
