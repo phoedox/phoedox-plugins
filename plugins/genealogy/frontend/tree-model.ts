@@ -5,7 +5,11 @@ export const W = 176, H = 60, PG = 12, RH = 120;
 
 export type View = "family" | "ancestors" | "descendants";
 export type Branch = "parents" | "siblings" | "children";
-export interface Handle { act: "up" | "sibs" | "down" | "tree"; open?: boolean; n?: number }
+export interface Handle {
+  act: "up" | "sibs" | "down" | "tree"; open?: boolean; n?: number;
+  /** Sideways shift: a couple's children handle sits between the partners. */
+  dx?: number;
+}
 export interface Box {
   id: string; slug?: string; x: number; y: number; w: number; h: number; name: string; born?: string; life?: string; place?: string;
   sex?: string; root?: boolean; anonymous?: boolean; role: "focus" | "line" | "sib" | "desc" | "partner"; side?: string; half?: boolean; handles?: Handle[];
@@ -107,7 +111,7 @@ export function handleLabel(h: Handle): string {
 export function handleRect(h: Handle, side?: string) {
   const w = Math.max(22, 8 + [...handleLabel(h)].length * 7);
   let x = W / 2 - w / 2, y = -9;
-  if (h.act === "down") y = H - 7;
+  if (h.act === "down") { y = H - 7; x += h.dx ?? 0; }
   if (h.act === "sibs") { y = H / 2 - 8; x = side === "right" ? W - 8 : -w + 8; }
   return { x, y, w };
 }

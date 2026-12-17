@@ -2,7 +2,7 @@
 
 # Family tree
 
-`com.phoedox.genealogy` · version 0.3.2
+`com.phoedox.genealogy` · version 0.3.3
 
 A family tree in the project's knowledge graph, with help for AI clients to fill it from
 questions, uploaded documents, GEDCOM files and their own research.

@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"math/rand"
 	"strings"
 	"testing"
@@ -302,5 +303,45 @@ func TestAdoptedChildren(t *testing.T) {
 	}
 	if got["@I2@"] != "adopted" || got["@I3@"] != "foster" {
 		t.Fatalf("import: %+v", in.Parents)
+	}
+}
+
+// The children's handle of a couple sits in the middle between the two
+// partners, where the line to the children starts.
+func TestCoupleChildrenHandleCentred(t *testing.T) {
+	centred := 0
+	for seed := int64(1); seed <= 20; seed++ {
+		f, focus := bigFamily(seed)
+		ch := Layout(f, Spec{Root: focus, View: "family", Generations: 3}, open(), "en")
+		at := map[string]Box{}
+		for _, b := range ch.Boxes {
+			at[b.ID] = b
+		}
+		for _, b := range ch.Boxes {
+			for _, h := range b.Handles {
+				if h.Act != "down" || h.Dx == 0 {
+					continue
+				}
+				x, _, w := HandleRect(h, b.Side)
+				mid := b.X + x + w/2
+				var ok bool
+				for _, l := range ch.Links {
+					if l.T == "p" && (l.A == b.ID || l.B == b.ID) {
+						o := at[l.A]
+						if l.A == b.ID {
+							o = at[l.B]
+						}
+						ok = math.Abs(mid-(min(b.X, o.X)+max(b.X, o.X)+boxW)/2) < 0.01
+					}
+				}
+				if !ok {
+					t.Fatalf("seed %d: handle of %s not between the partners (%v)", seed, b.ID, mid)
+				}
+				centred++
+			}
+		}
+	}
+	if centred == 0 {
+		t.Fatal("no couple handle was centred")
 	}
 }

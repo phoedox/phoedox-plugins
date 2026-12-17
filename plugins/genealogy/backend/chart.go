@@ -146,6 +146,9 @@ type Handle struct {
 	Act  string `json:"act"`
 	Open bool   `json:"open,omitempty"`
 	N    int    `json:"n,omitempty"`
+	// Dx moves the handle sideways: the children's handle of a couple sits
+	// in the middle between the two partners.
+	Dx float64 `json:"dx,omitempty"`
 }
 
 // Box is one person in the chart.
@@ -637,7 +640,45 @@ func Layout(f *Family, s Spec, pv Privacy, lang string) Chart {
 			}
 		}
 	}
+	centerCoupleHandles(&ch)
 	return ch
+}
+
+// centerCoupleHandles puts the children's handle of a person with exactly
+// one partner shown right beside them in the middle of the couple, where
+// the line to the children starts.
+func centerCoupleHandles(ch *Chart) {
+	at := map[string]int{}
+	for i, b := range ch.Boxes {
+		at[b.ID] = i
+	}
+	partners := map[string][]string{}
+	for _, l := range ch.Links {
+		if l.T == "p" {
+			partners[l.A] = append(partners[l.A], l.B)
+			partners[l.B] = append(partners[l.B], l.A)
+		}
+	}
+	for i := range ch.Boxes {
+		b := &ch.Boxes[i]
+		ps := partners[b.ID]
+		if len(ps) != 1 {
+			continue
+		}
+		j, ok := at[ps[0]]
+		if !ok {
+			continue
+		}
+		o := ch.Boxes[j]
+		if o.Y != b.Y || math.Abs(o.X-b.X)-boxW > partnerGap+2 {
+			continue
+		}
+		for k := range b.Handles {
+			if b.Handles[k].Act == "down" {
+				b.Handles[k].Dx = (o.X - b.X) / 2
+			}
+		}
+	}
 }
 
 // handles are the buttons of a box (the same rules as the prototype).
@@ -847,6 +888,7 @@ func HandleRect(h Handle, side string) (float64, float64, float64) {
 	x, y := boxW/2-w/2, -9.0
 	switch h.Act {
 	case "down":
+		x += h.Dx
 		y = boxH - 7
 	case "sibs":
 		y = boxH/2 - 8
