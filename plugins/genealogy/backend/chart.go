@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -681,6 +682,21 @@ func centerCoupleHandles(ch *Chart) {
 	}
 }
 
+// DrawOrder puts boxes whose children button sits between two partners
+// last, so the partner's box does not cover the button.
+func DrawOrder(boxes []Box) []Box {
+	out := make([]Box, 0, len(boxes))
+	var late []Box
+	for _, b := range boxes {
+		if slices.ContainsFunc(b.Handles, func(h Handle) bool { return h.Dx != 0 }) {
+			late = append(late, b)
+		} else {
+			out = append(out, b)
+		}
+	}
+	return append(out, late...)
+}
+
 // handles are the buttons of a box (the same rules as the prototype).
 func (l *layouter) handles(p *Person, role string, shown map[*Person]bool) []Handle {
 	if p == nil {
@@ -938,7 +954,7 @@ func SVG(ch Chart, lang string) string {
 		}
 		fmt.Fprintf(&b, `<path d="%s" style="fill:none;stroke:var(--muted);stroke-opacity:%s;stroke-width:1.4%s"/>`, d, op, dash)
 	}
-	for _, x := range ch.Boxes {
+	for _, x := range DrawOrder(ch.Boxes) {
 		stripe := "var(--line)"
 		switch x.Sex {
 		case "male":

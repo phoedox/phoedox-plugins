@@ -318,6 +318,8 @@ export class FamilyTree extends PhxElement {
       to.set(b.id, p);
       from.set(b.id, old.get(b.id) ?? origin ?? p);
     }
+    // A children button between two partners must not sit under the partner's box.
+    for (const b of ch.boxes) if (b.handles?.some((h) => h.dx)) gNodes.appendChild(this.els.get(b.id)!);
     const gone = [...this.els.keys()].filter((id) => !to.has(id));
     for (const id of gone) { from.set(id, old.get(id) ?? origin ?? { x: 0, y: 0 }); to.set(id, origin ?? old.get(id) ?? { x: 0, y: 0 }); }
     const links = ch.links;
