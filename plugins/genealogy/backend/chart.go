@@ -168,11 +168,11 @@ type Box struct {
 	// Role: focus, line (an ancestor), sib, desc or partner.
 	Role string `json:"role"`
 	// Side: left (father's side) or right; siblings' handles sit there.
-	Side    string   `json:"side,omitempty"`
-	Half    bool     `json:"half,omitempty"`
+	Side string `json:"side,omitempty"`
+	Half bool   `json:"half,omitempty"`
 	// Rel: the person is the adopted, foster or step child of the parents
 	// shown above them.
-	Rel string `json:"rel,omitempty"`
+	Rel     string   `json:"rel,omitempty"`
 	Handles []Handle `json:"handles,omitempty"`
 }
 

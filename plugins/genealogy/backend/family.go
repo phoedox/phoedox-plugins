@@ -43,7 +43,7 @@ type Person struct {
 	// ParentRel is how this person is the child of a parent when it is not
 	// by birth: "adopted", "foster" or "step" (relation attribute type).
 	ParentRel map[*Person]string
-	Partners []Partnership
+	Partners  []Partnership
 	// Siblings are recorded with sibling_of (parents unknown); Family.Siblings
 	// adds those with a shared parent.
 	Siblings []*Person
