@@ -2,7 +2,7 @@
 
 # Family tree
 
-`com.phoedox.genealogy` · version 0.3.4
+`com.phoedox.genealogy` · version 0.3.5
 
 A family tree in the project's knowledge graph, with help for AI clients to fill it from
 questions, uploaded documents, GEDCOM files and their own research.
@@ -38,6 +38,7 @@ questions, uploaded documents, GEDCOM files and their own research.
   rearranges. A path of the people visited goes back, "Find person …" searches the whole
   tree, a side panel shows a person's family with "Show their tree" and "Open entry", the
   arrow keys walk the family, and "Copy block" copies the current view as block text.
+  Partners are joined by a solid line, a divorced couple (`divorce_date`) by a dashed one.
   Adopted, foster and step children (parent relation `type`) get a dashed, dotted or
   dash-dotted line to their parents and a marker on their box; GEDCOM import and export
   keep them (`PEDI`, `_FREL`/`_MREL`). With more than two parents, the parents by birth

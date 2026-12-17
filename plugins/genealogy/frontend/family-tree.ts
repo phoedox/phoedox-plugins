@@ -100,7 +100,7 @@ export class FamilyTree extends PhxElement {
       g.h:hover text { fill: var(--accent); }
     }
     .lk { fill: none; stroke: var(--muted); stroke-opacity: .55; stroke-width: 1.4; }
-    .lk.p { stroke-dasharray: 3 3; }
+    .lk.p.end { stroke-dasharray: 3 3; }
     .lk.s { stroke-dasharray: 1 3; }
     /* Children not by birth: drawn over the others, patterns as relDash(). */
     .lk.adopted, .lk.foster, .lk.step { stroke-opacity: .9; stroke-linecap: round; }
@@ -325,7 +325,7 @@ export class FamilyTree extends PhxElement {
     const links = ch.links;
     // A child not by birth: the stem stays solid (shared with siblings), the drop to them is styled.
     const segs = links.flatMap((l): { l: Link; part: "all" | "stem" | "drop" }[] => (l.t === "c" && l.k && !l.extra ? [{ l, part: "stem" }, { l, part: "drop" }] : [{ l, part: "all" }]));
-    gLinks.innerHTML = segs.map((s) => `<path class="lk ${s.l.t === "p" ? "p" : s.l.t === "s" ? "s" : s.part === "drop" || s.l.extra ? s.l.k ?? "" : ""}"/>`).join("");
+    gLinks.innerHTML = segs.map((s) => `<path class="lk ${s.l.t === "p" ? (s.l.end ? "p end" : "p") : s.l.t === "s" ? "s" : s.part === "drop" || s.l.extra ? s.l.k ?? "" : ""}"/>`).join("");
     const paths = [...gLinks.children];
     const step = (t: number) => {
       const e = ease(t), pos = new Map<string, Pt>();

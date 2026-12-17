@@ -21,6 +21,8 @@ export interface Link {
   t: "p" | "c" | "s"; a?: string; b?: string; ps?: string[]; c?: string; ids?: string[]; k?: Rel;
   /** From a further parent beside the two main parents. */
   extra?: boolean;
+  /** On a partner link: the couple divorced (dashed). */
+  end?: boolean;
 }
 
 /** Line pattern of a child not by birth: adopted dashed, foster dotted, step dash-dot (as the server picture). */

@@ -195,6 +195,8 @@ type Link struct {
 	// Extra: the line comes from a further parent beside the two main
 	// parents; it runs a little lower and lands beside the other line.
 	Extra bool `json:"extra,omitempty"`
+	// End on a partner link: the couple divorced (drawn dashed; otherwise solid).
+	End bool `json:"end,omitempty"`
 }
 
 // Chart is a laid-out family tree.
@@ -631,7 +633,8 @@ func Layout(f *Family, s Spec, pv Privacy, lang string) Chart {
 		switch pl.t {
 		case "p":
 			if ids[pl.a] != "" && ids[pl.b] != "" {
-				ch.Links = append(ch.Links, Link{T: "p", A: ids[pl.a], B: ids[pl.b]})
+				end := !pv.Anonymous(pl.a) && !pv.Anonymous(pl.b) && divorced(pl.a, pl.b)
+				ch.Links = append(ch.Links, Link{T: "p", A: ids[pl.a], B: ids[pl.b], End: end})
 			}
 		case "c":
 			var ps []string
@@ -837,6 +840,18 @@ func mainParents(p *Person, parents []*Person) (main, extras []*Person) {
 	return main, extras
 }
 
+// divorced: the partnership of a and b has a divorce date.
+func divorced(a, b *Person) bool {
+	for _, pa := range a.Partners {
+		if pa.With == b {
+			if v, ok := pa.Attrs["divorce_date"]; ok && v != nil && v != "" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func partnerOf(a, b *Person) bool {
 	for _, pa := range a.Partners {
 		if pa.With == b {
@@ -1039,7 +1054,9 @@ func SVG(ch Chart, lang string) string {
 		dash, op := "", ".55"
 		switch l.T {
 		case "p":
-			dash = ";stroke-dasharray:3 3"
+			if l.End {
+				dash = ";stroke-dasharray:3 3"
+			}
 		case "s":
 			dash = ";stroke-dasharray:1 3"
 		}

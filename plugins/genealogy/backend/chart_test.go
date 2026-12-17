@@ -405,3 +405,37 @@ func TestStepParentBesideParents(t *testing.T) {
 		t.Fatal("step line not dash-dotted")
 	}
 }
+
+// Partner lines are solid; only a divorced couple gets a dashed line.
+func TestDivorcedPartnerLineDashed(t *testing.T) {
+	h := setup(t)
+	call(t, h, "genealogy.add_family", map[string]any{
+		"people": []map[string]any{
+			{"ref": "max", "given_names": "Max", "surname": "Brandt", "sex": "male", "birth": map[string]any{"date": "1880"}, "death": map[string]any{"date": "1950"}},
+			{"ref": "ida", "given_names": "Ida", "surname": "Roth", "sex": "female", "birth": map[string]any{"date": "1882"}, "death": map[string]any{"date": "1960"}},
+			{"ref": "eva", "given_names": "Eva", "surname": "Kühn", "sex": "female", "birth": map[string]any{"date": "1885"}, "death": map[string]any{"date": "1965"}},
+		},
+		"partners": []map[string]any{
+			{"a": "max", "b": "ida", "divorce_date": "1910"},
+			{"a": "max", "b": "eva"},
+		},
+	})
+	ch := call(t, h, "genealogy.chart", map[string]any{"person": "max-brandt-1880", "view": "family", "generations": 2}).(Chart)
+	ends := map[string]bool{}
+	for _, l := range ch.Links {
+		if l.T == "p" {
+			other := l.A
+			if other == "max-brandt-1880" {
+				other = l.B
+			}
+			ends[other] = l.End
+		}
+	}
+	if len(ends) != 2 || !ends["ida-roth-1882"] || ends["eva-kuhn-1885"] {
+		t.Fatalf("partner links: %v", ends)
+	}
+	svg := SVG(ch, "en")
+	if strings.Count(svg, "stroke-dasharray:3 3") != 1 {
+		t.Fatalf("want exactly one dashed partner line:\n%s", svg)
+	}
+}
