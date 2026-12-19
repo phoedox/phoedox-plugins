@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -17,6 +18,9 @@ type fakeHost struct {
 	edges   []pdk.Edge
 	opts    Options
 	suggest bool
+	// fetched: query word → answer body; fetches: URLs asked.
+	fetched map[string]string
+	fetches []string
 }
 
 func (h *fakeHost) Subgraph() (pdk.Subgraph, error) {
@@ -24,6 +28,17 @@ func (h *fakeHost) Subgraph() (pdk.Subgraph, error) {
 }
 func (h *fakeHost) Settings() Options { return h.opts }
 func (h *fakeHost) Now() time.Time    { return time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC) }
+
+// Fetch answers like OpenStreetMap's search: places named in fetched.
+func (h *fakeHost) Fetch(r pdk.FetchRequest) (pdk.FetchResponse, error) {
+	h.fetches = append(h.fetches, r.URL)
+	for name, body := range h.fetched {
+		if strings.Contains(r.URL, url.QueryEscape(name)) {
+			return pdk.FetchResponse{Status: 200, Body: body}, nil
+		}
+	}
+	return pdk.FetchResponse{Status: 200, Body: "[]"}, nil
+}
 
 func (h *fakeHost) find(slug string) *pdk.Entity {
 	for i := range h.ents {

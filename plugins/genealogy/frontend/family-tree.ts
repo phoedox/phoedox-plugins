@@ -1,5 +1,7 @@
 import { css, html, nothing, PhxElement } from "@phoedox/sdk";
 import { fill, tr, type Texts } from "./texts";
+import type { FamilyMap } from "./family-map";
+import { mapSvg, type MapData } from "./origin-map";
 import { defaultOpts, fitSheet, MARGIN, MIN_PT, paperFor, posterSvg, type DateMode, type Orient, type Paper, type PrintOpts } from "./print";
 import {
   boxLines, H, handleBranch, handleLabel, handleRect, linkPath, neighbour, readSpec, relDash, relPillWidth, specText, toggleLists, W,
@@ -31,7 +33,7 @@ export class FamilyTree extends PhxElement {
   static properties = {
     source: { attribute: false }, svg: { attribute: false }, project: { attribute: false }, compact: { type: Boolean },
     chart: { state: true }, sel: { state: true }, hits: { state: true }, full: { state: true }, card: { state: true },
-    printing: { state: true }, pchart: { state: true },
+    printing: { state: true }, pchart: { state: true }, pmap: { state: true },
   };
   static styles = css`
     :host { display: block; --ft-h: clamp(340px, 64vh, 760px); }
@@ -39,7 +41,10 @@ export class FamilyTree extends PhxElement {
     /* On a whiteboard the host gives the block its size: fill all of it. */
     :host([fill]) { height: 100%; }
     :host([fill]) .wrap { height: 100%; }
-    :host([fill]) .stage { height: auto; flex: 1; min-height: 0; }
+    :host([fill]) .stage, :host([fill]) .mapbox { height: auto; flex: 1; min-height: 0; }
+    .mapbox { position: relative; height: var(--ft-h); }
+    .full .mapbox, :host(:fullscreen) .mapbox { height: auto; flex: 1; }
+    .mapbox phx-familymap { position: absolute; inset: 0; }
     .wrap { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg, var(--surface)); }
     .wrap.full { position: fixed; inset: 0; z-index: 1000; border-radius: 0; border: 0; }
     :host(:fullscreen) .wrap { height: 100vh; border-radius: 0; border: 0; }
@@ -171,6 +176,7 @@ export class FamilyTree extends PhxElement {
   declare card: Card | null;
   declare printing: boolean;
   declare pchart: Chart | null;
+  declare pmap: MapData | null;
   private popts: PrintOpts | null = null;
 
   private view: View = "ancestors";
@@ -209,6 +215,7 @@ export class FamilyTree extends PhxElement {
     this.card = null;
     this.printing = false;
     this.pchart = null;
+    this.pmap = null;
   }
 
   private get t(): Texts { return tr(this.sdk); }
@@ -271,6 +278,8 @@ export class FamilyTree extends PhxElement {
 
   updated() {
     const w = this.$<SVGGElement>("g.world");
+    // The map view has no stage: the next tree starts afresh.
+    if (!w) this.world = null;
     if (w && w !== this.world) {
       this.world = w;
       this.els.clear();
@@ -584,13 +593,13 @@ export class FamilyTree extends PhxElement {
   }
 
   private go(slug: string) {
-    if (slug === this.cur.root) { this.centerOn(slug); return; }
+    if (slug === this.cur.root) { if (this.view !== "map") this.centerOn(slug); return; }
     const b = this.chart?.boxes.find((x) => x.slug === slug);
     this.hist = [...this.hist, { root: slug, name: b?.name ?? slug, toggles: {} }];
     this.sel = slug;
     this.hits = null;
     void this.loadCard(slug);
-    void this.load(slug).then(() => setTimeout(() => this.keepVisible(slug), this.reduce ? 0 : 420));
+    void this.load(slug).then(() => { if (this.view !== "map") setTimeout(() => this.keepVisible(slug), this.reduce ? 0 : 420); });
   }
 
   private back(to?: number) {
@@ -599,12 +608,14 @@ export class FamilyTree extends PhxElement {
     this.hist = to !== undefined ? this.hist.slice(0, to + 1) : this.hist.slice(0, -1);
     this.sel = this.cur.root;
     void this.loadCard(this.cur.root);
-    void this.load(this.shown.has(this.cur.root) ? this.cur.root : anchor).then(() => setTimeout(() => this.keepVisible(this.cur.root), this.reduce ? 0 : 420));
+    void this.load(this.shown.has(this.cur.root) ? this.cur.root : anchor).then(() => { if (this.view !== "map") setTimeout(() => this.keepVisible(this.cur.root), this.reduce ? 0 : 420); });
   }
 
   private setView(v: View, gens = this.gens) {
     this.view = v;
     this.gens = Math.min(8, Math.max(1, gens));
+    // The map loads by itself; the tree comes back as it was left.
+    if (v === "map") { this.requestUpdate(); return; }
     this.cur.toggles = {};
     this.requestUpdate();
     void this.load(this.cur.root).then(() => setTimeout(() => this.keepVisible(this.cur.root), 420));
@@ -631,7 +642,7 @@ export class FamilyTree extends PhxElement {
     const q = this.$<HTMLInputElement>(".search input");
     if (q) q.value = "";
     for (const g of this.els.values()) g.classList.remove("hit");
-    if (this.shown.has(slug)) {
+    if (this.shown.has(slug) && this.view !== "map") {
       this.select(slug);
       this.centerOn(slug);
       this.els.get(slug)?.focus({ preventScroll: true });
@@ -845,16 +856,18 @@ export class FamilyTree extends PhxElement {
                 <small>${this.shown.has(h.slug) ? html`<span class="in">${t.shown}</span> · ` : nothing}${h.life ?? ""}</small></li>`)
               : html`<li aria-disabled="true"><small>${t.nobody}</small></li>`}</ul>` : nothing}
           </div>
-          <span class="seg" role="group" aria-label=${t.view}>${(["family", "ancestors", "descendants"] as const).map((v) => html`<button aria-pressed=${this.view === v} @click=${() => this.setView(v)}>${t[v]}</button>`)}</span>
+          <span class="seg" role="group" aria-label=${t.view}>${(["family", "ancestors", "descendants", "map"] as const).map((v) => html`<button aria-pressed=${this.view === v} @click=${() => this.setView(v)}>${t[v]}</button>`)}</span>
           <span class="gens">${t.generations}
             <button aria-label="−" ?disabled=${this.gens <= 1} @click=${() => this.setView(this.view, this.gens - 1)}>${this.icon("minus", 14)}</button><b>${this.gens}</b>
             <button aria-label="+" ?disabled=${this.gens >= 8} @click=${() => this.setView(this.view, this.gens + 1)}>${this.icon("plus", 14)}</button></span>
-          ${(() => { const all = this.allOpen(); return html`<button class="btn" aria-busy=${this.expanding ? "true" : "false"} ?disabled=${this.expanding} @click=${() => this.expandAll()}>
+          ${this.view === "map" ? nothing : (() => { const all = this.allOpen(); return html`<button class="btn" aria-busy=${this.expanding ? "true" : "false"} ?disabled=${this.expanding} @click=${() => this.expandAll()}>
             ${this.icon(all ? "chevrons-down-up" : "chevrons-up-down", 14)} ${all ? t.collapse_all : t.expand_all}</button>`; })()}
           <button class="ib" aria-label=${t.copy} title=${t.copy} @click=${() => this.copyBlock()}>${this.icon("copy")}</button>
           <button class="ib" aria-label=${t.print} title=${t.print} @click=${() => this.openPrint()}>${this.icon("printer")}</button>
         </div>
       </div>
+      ${this.view === "map" ? html`<div class="mapbox"><phx-familymap .sdk=${this.sdk} .root=${this.cur.root} .gens=${this.gens}
+          @person=${(e: CustomEvent<string>) => this.go(e.detail)}></phx-familymap></div>` : html`
       <div class="stage" tabindex="-1" @pointerdown=${this.onDown} @pointermove=${this.onMove} @pointerup=${this.onUp} @pointercancel=${this.onUp}
           @dblclick=${this.onDbl} @wheel=${this.onWheel} @keydown=${this.onKey}>
         <svg class="tree" role="tree" aria-label=${this.heading || t.tree}><g class="world"><g class="links"></g><g class="nodes"></g></g></svg>
@@ -869,7 +882,7 @@ export class FamilyTree extends PhxElement {
         <canvas class="mini" role="img" aria-label=${t.overview} @pointerdown=${this.onMini}></canvas>
         <p class="hint">${full || this.hasAttribute("fill") ? t.hint_full : t.hint}</p>
         ${this.panel()}
-      </div>
+      </div>`}
       ${this.printing ? this.printDialog() : nothing}
     </div>`;
   }
@@ -880,12 +893,18 @@ export class FamilyTree extends PhxElement {
   private async openPrint() {
     if (!this.hist.length) return;
     const t = this.t;
-    this.popts ??= defaultOpts(this.heading || fill(t.print_default, { name: this.cur.name }));
+    const map = this.view === "map";
+    const title = this.heading || fill(map ? t.print_map_default : t.print_default, { name: this.cur.name });
+    if (!this.popts || this.popts.map !== map) this.popts = { ...defaultOpts(title), map, ...(map ? { paper: "a3" as Paper } : {}) };
     this.pchart = null;
+    this.pmap = null;
     this.printing = true;
     const { open, closed } = toggleLists(this.cur.toggles);
     try {
-      this.pchart = await this.sdk.tool<Chart>("genealogy.chart", { person: this.cur.root, view: this.view, generations: this.gens, open, closed, lang: this.sdk.ui.locale(), details: true });
+      if (map) {
+        const lines = this.$<FamilyMap>("phx-familymap")?.lines ?? 2;
+        this.pmap = await this.sdk.tool<MapData>("genealogy.map", { person: this.cur.root, generations: this.gens, lines, lang: this.sdk.ui.locale() });
+      } else this.pchart = await this.sdk.tool<Chart>("genealogy.chart", { person: this.cur.root, view: this.view, generations: this.gens, open, closed, lang: this.sdk.ui.locale(), details: true });
     } catch {
       this.printing = false;
       this.sdk.ui.toast(t.failed, "error");
@@ -897,6 +916,7 @@ export class FamilyTree extends PhxElement {
   private closePrint() {
     this.printing = false;
     this.pchart = null;
+    this.pmap = null;
     this.$<HTMLElement>(".tools button[aria-label='" + this.t.print + "']")?.focus();
   }
 
@@ -907,7 +927,7 @@ export class FamilyTree extends PhxElement {
 
   private printDialog() {
     const t = this.t, o = this.popts!;
-    const poster = this.pchart ? posterSvg(this.pchart, o) : null;
+    const poster = this.poster();
     const sheet = poster ? fitSheet(poster.w, poster.h, o) : null;
     const paperName = (p: Paper) => p.toUpperCase();
     const seg = <V extends string>(k: keyof PrintOpts, vals: [V, string][]) => html`<span class="seg" role="group">${vals.map(([v, label]) =>
@@ -915,17 +935,20 @@ export class FamilyTree extends PhxElement {
     const ck = (k: "places" | "born" | "occupation" | "wedding" | "colors", label: string) =>
       html`<label class="ck"><input type="checkbox" .checked=${o[k]} @change=${(e: Event) => this.setOpt(k, (e.target as HTMLInputElement).checked)}> ${label}</label>`;
     let info = html``;
-    if (poster && sheet) {
+    if (poster && sheet && this.pmap) {
+      info = html`${fill(t.map_people, { n: this.pmap.people.length, k: this.pmap.places.length })} · ${paperName(o.paper)} ${sheet.landscape ? t.landscape : t.portrait}
+        <br>${fill(t.print_map_hint, { paper: paperName(o.paper) })}`;
+    } else if (poster && sheet) {
       const pt = sheet.namePt;
       const better = pt < MIN_PT ? paperFor(poster.w, poster.h) : null;
-      info = html`${fill(t.people, { n: poster.people })} · ${fill(t.print_size, { paper: paperName(o.paper), orient: sheet.landscape ? t.landscape : t.portrait, pt: pt >= 10 ? Math.round(pt) : pt.toFixed(1) })}
+      info = html`${fill(t.people, { n: poster.people ?? 0 })} · ${fill(t.print_size, { paper: paperName(o.paper), orient: sheet.landscape ? t.landscape : t.portrait, pt: pt >= 10 ? Math.round(pt) : pt.toFixed(1) })}
         ${pt < MIN_PT ? html`<br><span class="warn">${better ? fill(t.print_small, { paper: paperName(better) }) : t.print_tiny}</span>` : nothing}
         <br>${fill(t.print_hint, { paper: paperName(o.paper) })}`;
     }
     return html`<div class="pr" @keydown=${(e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); this.closePrint(); } }}
         @pointerdown=${(e: Event) => { if (e.target === e.currentTarget) this.closePrint(); }}>
-      <div class="dlg" role="dialog" aria-modal="true" aria-label=${t.print_head}>
-        <header><h3>${t.print_head}</h3><button class="ib x" aria-label=${t.close} title=${t.close} @click=${() => this.closePrint()}>${this.icon("x")}</button></header>
+      <div class="dlg" role="dialog" aria-modal="true" aria-label=${o.map ? t.print_map_head : t.print_head}>
+        <header><h3>${o.map ? t.print_map_head : t.print_head}</h3><button class="ib x" aria-label=${t.close} title=${t.close} @click=${() => this.closePrint()}>${this.icon("x")}</button></header>
         <div class="body">
           <form @submit=${(e: Event) => e.preventDefault()}>
             <fieldset><legend>${t.paper}</legend>
@@ -937,10 +960,10 @@ export class FamilyTree extends PhxElement {
             <fieldset><legend>${t.heading}</legend>
               <input type="text" aria-label=${t.heading} .value=${o.title} @input=${(e: Event) => this.setOpt("title", (e.target as HTMLInputElement).value)}>
             </fieldset>
-            <fieldset><legend>${t.dates}</legend>${seg<DateMode>("dates", [["none", t.dates_none], ["years", t.dates_years], ["full", t.dates_full]])}</fieldset>
+            ${o.map ? nothing : html`<fieldset><legend>${t.dates}</legend>${seg<DateMode>("dates", [["none", t.dates_none], ["years", t.dates_years], ["full", t.dates_full]])}</fieldset>
             <fieldset><legend>${t.content}</legend>
               ${ck("places", t.places)}${ck("born", t.birth_names)}${ck("occupation", t.occupations)}${ck("wedding", t.weddings)}${ck("colors", t.colors)}
-            </fieldset>
+            </fieldset>`}
           </form>
           <div class="view">
             ${poster && sheet ? html`<div class="page" style="aspect-ratio: ${sheet.wmm} / ${sheet.hmm}; max-width: calc(min(70vh, 640px) * ${sheet.wmm / sheet.hmm}); padding: ${(MARGIN / sheet.wmm) * 100}%">
@@ -959,9 +982,17 @@ export class FamilyTree extends PhxElement {
     </div>`;
   }
 
+  /** What goes on the sheet: the tree as a poster or the origin map in print colours. */
+  private poster(): { svg: string; w: number; h: number; people?: number } | null {
+    const o = this.popts!, t = this.t, d = this.pmap;
+    // The map takes the shape of the sheet (A sizes: √2), the title adds a bit.
+    if (d) return mapSvg(d, { paper: true, title: o.title, width: 1400, aspect: o.orient === "portrait" ? 0.66 : 1.5, texts: { you: d.name, line: (l) => fill(t.map_line, { name: l }) } });
+    return this.pchart ? posterSvg(this.pchart, o) : null;
+  }
+
   /** The poster SVG with its size on paper in millimetres. */
   private sizedPoster() {
-    const o = this.popts!, p = posterSvg(this.pchart!, o), sh = fitSheet(p.w, p.h, o);
+    const o = this.popts!, p = this.poster()!, sh = fitSheet(p.w, p.h, o);
     const w = sh.wmm - 2 * MARGIN, h = sh.hmm - 2 * MARGIN;
     return { sheet: sh, svg: p.svg.replace("<svg ", `<svg width="${w}mm" height="${h}mm" preserveAspectRatio="xMidYMid meet" `) };
   }

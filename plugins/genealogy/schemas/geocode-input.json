@@ -1,0 +1,15 @@
+{
+  "type": "object",
+  "properties": {
+    "place": {
+      "type": "string",
+      "description": "genealogy.geocode: slug of the place"
+    },
+    "lang": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "place"
+  ]
+}

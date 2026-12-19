@@ -47,6 +47,16 @@ questions, uploaded documents, GEDCOM files and their own research.
   they get too small. Print, save as PDF for a print shop, or download an SVG.
   (`genealogy.chart` with `details: true` adds the full dates, places, occupations and
   weddings.)
+  The view **Map** (`view: map`) is the origin map: every ancestor stands at their birth place
+  (else baptism, residence or death place), lines run from the parents' places to the
+  child's, coloured by the family line of a grandparent (or parent, great-grandparent:
+  "Colours by"), so it shows where the families came from and where they met. A click on
+  a place lists the people from there; "Show their origins" moves the map to one of them.
+  Places still without coordinates can be looked up in OpenStreetMap with one button
+  (only the place names are sent, one per second; the coordinates are stored on the place
+  with where they came from). The map is drawn by the plugin itself from Natural Earth
+  borders of today, without map tiles from other servers, so it prints like the tree
+  (A4 to A0, its own title) and works offline.
   Partners are joined by a solid line, a divorced couple (`divorce_date`) by a dashed one.
   Adopted, foster and step children (parent relation `type`) get a dashed, dotted or
   dash-dotted line to their parents and a marker on their box; GEDCOM import and export
@@ -82,8 +92,9 @@ title: Lena's family
 `````
 
 - `view`: `family` (ancestors above, children and grandchildren below, siblings with their
-  partners and children beside), `ancestors` or `descendants` (children and grandchildren
-  with their partners). Without `view` a block shows the ancestors.
+  partners and children beside), `ancestors`, `descendants` (children and grandchildren
+  with their partners) or `map` (the origin map of the ancestors; German `karte`,
+  `herkunft`). Without `view` a block shows the ancestors.
 - `generations` (1–8, default 4) counts the rows from the person upwards (ancestors and
   family) or downwards (descendants); the family view shows at most two rows of children.
 - `open` and `closed` list branches as `@person parents`, `@person siblings` or
@@ -126,6 +137,8 @@ given to an AI client instead: it reads it and writes it with `genealogy.add_fam
 | `genealogy.person` | Everything about one relative (Markdown, or JSON for the entry view) |
 | `genealogy.tree` | Ancestors or descendants as an outline |
 | `genealogy.chart` | The laid-out chart (boxes, handles and links) for the web app: view family, ancestors or descendants, with `open` and `closed` branches |
+| `genealogy.map` | The origin map of a relative: ancestors at their places, parent → child links, the family lines (`lines` 1–3) and the places still without coordinates |
+| `genealogy.geocode` | Look one place up in OpenStreetMap (Nominatim) and store `lat`/`lon` with the source; one place per call, at most one per second |
 | `genealogy.find` | Relatives by words of the name, birth name, a year or a place (Müller = Mueller) |
 | `genealogy.add_family` | Add or complete people, parents, partners, siblings and sources in one call; finds existing people, fills empty fields, replaces approximate dates with exact ones that fit, reports differences |
 | `genealogy.import_gedcom` | Import a GEDCOM 5.5.1 or 7 file; people already in the tree are completed, not doubled (`dry_run` counts first) |
@@ -146,7 +159,17 @@ source with a certainty and never to search for living people.
 - `graph:read` – reads the family to draw it and to answer the tools.
 - `graph:write:relative,place,parish,source` – writes only its own kinds, when a person or an AI client adds family members or imports a GEDCOM or JSON file. In projects that review AI changes, AI writes become suggestions.
 
-No network access, no secrets.
+- `net:fetch:nominatim.openstreetmap.org` – only for "Look up in OpenStreetMap" and
+  `genealogy.geocode`: sends a place's name, district, state and country (never people)
+  to OpenStreetMap's Nominatim, one request per second at most, with a plugin User-Agent.
+  Places that already have coordinates are not looked up.
+
+No secrets.
+
+The country borders of the map come from [Natural Earth](https://www.naturalearthdata.com/)
+(public domain) via world-atlas, simplified and built into the plugin
+(`tools/basemap.ts` regenerates `frontend/basemap-data.ts`). Place coordinates found
+online are © OpenStreetMap contributors (ODbL); the source is stored on the place.
 
 ## Development
 

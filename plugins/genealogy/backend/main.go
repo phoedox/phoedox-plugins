@@ -26,6 +26,8 @@ func (host) Apply(ops *pdk.GraphOps) (pdk.ApplyResult, error) { return pdk.Graph
 
 func (host) Now() time.Time { return time.Now().UTC() }
 
+func (host) Fetch(r pdk.FetchRequest) (pdk.FetchResponse, error) { return pdk.Fetch(r) }
+
 //go:wasmexport tool
 func tool() int32 {
 	return pdk.HandleTool(func(tc pdk.ToolCall) (any, error) { return RunTool(host{}, tc) })

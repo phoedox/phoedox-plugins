@@ -3,7 +3,7 @@
 
 export const W = 176, H = 60, PG = 12, RH = 120;
 
-export type View = "family" | "ancestors" | "descendants";
+export type View = "family" | "ancestors" | "descendants" | "map";
 export type Branch = "parents" | "siblings" | "children";
 export interface Handle {
   act: "up" | "sibs" | "down" | "tree"; open?: boolean; n?: number;
@@ -70,6 +70,7 @@ export function readView(v: string): View | null {
   if (/^(family|familie|hourglass|sanduhr|all|alle)$/.test(s)) return "family";
   if (/^(ancestors|vorfahren|ahnen|up|pedigree|ahnentafel)$/.test(s)) return "ancestors";
   if (/^(descendants|nachkommen|down|nachfahren)$/.test(s)) return "descendants";
+  if (/^(map|karte|herkunft|herkunftskarte|origins|origin map)$/.test(s)) return "map";
   return null;
 }
 

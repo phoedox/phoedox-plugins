@@ -18,6 +18,8 @@ type Host interface {
 	Settings() Options
 	Apply(*pdk.GraphOps) (pdk.ApplyResult, error)
 	Now() time.Time
+	// Fetch asks a web service the manifest allows (net:fetch).
+	Fetch(pdk.FetchRequest) (pdk.FetchResponse, error)
 }
 
 func load(h Host) (*Family, error) {
@@ -134,6 +136,44 @@ func RunTool(h Host, tc pdk.ToolCall) (any, error) {
 			}
 		}
 		return Layout(f, s, open(), lang(in.Lang)), nil
+	case "genealogy.map":
+		in, err := decodeArgs[struct {
+			Person      string `json:"person"`
+			Generations int    `json:"generations"`
+			Lines       int    `json:"lines"`
+			Lang        string `json:"lang"`
+		}](tc.Args)
+		if err != nil {
+			return nil, err
+		}
+		f, err := load(h)
+		if err != nil {
+			return nil, err
+		}
+		p := f.Find(in.Person)
+		if p == nil {
+			return nil, fmt.Errorf("no relative %q", in.Person)
+		}
+		if in.Generations == 0 {
+			in.Generations = 8
+		}
+		if in.Lines == 0 {
+			in.Lines = 2
+		}
+		return OriginMap(f, p, in.Generations, in.Lines, open(), lang(in.Lang)), nil
+	case "genealogy.geocode":
+		in, err := decodeArgs[struct {
+			Place string `json:"place"`
+			Lang  string `json:"lang"`
+		}](tc.Args)
+		if err != nil {
+			return nil, err
+		}
+		f, err := load(h)
+		if err != nil {
+			return nil, err
+		}
+		return Geocode(h, f, in.Place, lang(in.Lang))
 	case "genealogy.find":
 		in, err := decodeArgs[struct {
 			Query string `json:"query"`

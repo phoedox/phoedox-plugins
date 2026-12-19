@@ -76,6 +76,8 @@ func ParseView(v string) (string, bool) {
 		return "ancestors", true
 	case "descendants", "nachkommen", "down", "nachfahren":
 		return "descendants", true
+	case "map", "karte", "herkunft", "herkunftskarte", "origins", "origin map":
+		return "map", true
 	}
 	return "", false
 }
@@ -660,7 +662,8 @@ func (l *layouter) unit(p *Person, side string) *blk {
 
 // Layout builds and places the chart of a spec.
 func Layout(f *Family, s Spec, pv Privacy, lang string) Chart {
-	if s.View == "" {
+	if s.View == "" || s.View == "map" {
+		// The origin map is drawn in the browser; the picture shows the ancestors.
 		s.View = "ancestors"
 	}
 	if s.Generations < 1 || s.Generations > 8 {

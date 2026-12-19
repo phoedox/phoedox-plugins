@@ -1,4 +1,5 @@
 import { css, definePlugin, html, nothing, PhxElement, type PhoedoxSdk } from "@phoedox/sdk";
+import { FamilyMap } from "./family-map";
 import { FamilyTree } from "./family-tree";
 import { tr } from "./texts";
 
@@ -99,7 +100,7 @@ async function exportGedcom(sdk: PhoedoxSdk) {
 }
 
 export default definePlugin({
-  elements: { "phx-familytree": FamilyTree, "phx-relative": RelativeCard },
+  elements: { "phx-familytree": FamilyTree, "phx-familymap": FamilyMap, "phx-relative": RelativeCard },
   blocks: [{ id: "familytree", element: "phx-familytree", icon: "git-fork" }],
   views: { relative: "phx-relative" },
   onReady(sdk) {

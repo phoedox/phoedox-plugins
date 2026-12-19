@@ -19,6 +19,8 @@ export interface PrintOpts {
   places: boolean; born: boolean; occupation: boolean; wedding: boolean; colors: boolean;
   /** Heading on the sheet; empty = none. */
   title: string;
+  /** The origin map instead of the tree (only paper, orientation and title apply). */
+  map?: boolean;
 }
 
 export const defaultOpts = (title: string): PrintOpts => ({

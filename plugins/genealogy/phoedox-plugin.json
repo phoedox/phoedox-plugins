@@ -13,7 +13,7 @@
       "caption": "A relative's page with family, places and sources"
     }
   ],
-  "version": "0.3.8",
+  "version": "0.4.0",
   "hostApi": "1",
   "description": "A family tree in the knowledge graph. Kinds relative (names with birth name and call name, sex, birth, baptism with godparents, denomination, occupations, death with cause, burial and grave), place (today's name and district, names and district at the time), parish (with where its registers are) and source (church book, certificate, Ahnenpass …, scans attached), with relations for parents, partners (wedding date and place), siblings, places of each event, parishes and the sources of each fact; projects add own fields. A ```familytree block shows the family of a person (ancestors, siblings with their families, children), only the ancestors or only the descendants, on a canvas to move and zoom, with single branches to open and close, search and a path back. AI clients fill the tree from questions, uploaded documents, GEDCOM files and their own research: genealogy.guide, genealogy.gaps (missing facts, conflicts, facts without a source, duplicates, hints where to look), genealogy.add_family, genealogy.import_gedcom and genealogy.export_gedcom. Living people stay private: publications, shared pages and exports show them as \"living person\" (a project setting).",
   "engines": {
@@ -179,6 +179,16 @@
         "input": "schemas/chart-input.json"
       },
       {
+        "name": "genealogy.map",
+        "description": "The origin map of a relative: their ancestors at their birth places (else baptism, residence, death) with coordinates, parent → child links, the family lines the colours follow (lines: 1 parents, 2 grandparents, 3 great-grandparents), places still without coordinates and how many people have no place (for the web app's map view).",
+        "input": "schemas/map-input.json"
+      },
+      {
+        "name": "genealogy.geocode",
+        "description": "Look one place up in OpenStreetMap (Nominatim) by today's name, district, state and country and store lat and lon on it; returns what was found. Places with coordinates are not asked again. Ask one place at a time, at most one per second.",
+        "input": "schemas/geocode-input.json"
+      },
+      {
         "name": "genealogy.find",
         "description": "Find relatives by words of their name, birth name, a year or a place (all words must match, Müller = Mueller): slug, name, life years and birth place, oldest first.",
         "input": "schemas/find-input.json"
@@ -283,7 +293,8 @@
   },
   "permissions": [
     "graph:read",
-    "graph:write:relative,place,parish,source"
+    "graph:write:relative,place,parish,source",
+    "net:fetch:nominatim.openstreetmap.org"
   ],
   "license": {
     "noncommercial": "free",
