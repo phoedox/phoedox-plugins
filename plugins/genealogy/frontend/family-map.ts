@@ -1,6 +1,6 @@
 import { css, html, nothing, PhxElement } from "@phoedox/sdk";
 import { fill, tr, type Texts } from "./texts";
-import { mapSvg, TILES, tilesFor, type Bg, type MapData, type MapPerson, type MapPicture } from "./origin-map";
+import { mapOverlay, mapSvg, TILES, tilesFor, type Bg, type MapData, type MapPerson, type MapPicture } from "./origin-map";
 
 // The reader's choice of background and their consent to tiles, per browser.
 const KEY = "phx-genealogy-map-bg";
@@ -29,11 +29,11 @@ export class FamilyMap extends PhxElement {
   };
   static styles = css`
     :host { display: block; position: relative; height: 100%; }
-    .map { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; outline: none; background: var(--bg); }
+    .map { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; outline: none; background: var(--bg); user-select: none; -webkit-user-select: none; }
     .map.drag { cursor: grabbing; }
     .map svg { width: 100%; height: 100%; display: block; }
     .map svg [data-place] { cursor: pointer; }
-    .map svg [data-place].on { stroke: var(--fg); stroke-width: 3; }
+    .map svg [data-place].on { stroke: var(--fg); }
     .top { position: absolute; left: 10px; top: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; pointer-events: none; }
     .top > * { pointer-events: auto; }
     .seg { display: inline-flex; background: var(--surface2, var(--bg)); border: 1px solid var(--line); border-radius: 9px; padding: 2px; gap: 2px; }
@@ -137,7 +137,7 @@ export class FamilyMap extends PhxElement {
   private draw() {
     if (!this.data) return;
     const t = this.t, d = this.data;
-    this.pic = mapSvg(d, { aspect: this.aspect, bg: this.bg, texts: { you: d.name, line: (l) => fill(t.map_line, { name: l }) } });
+    this.pic = mapSvg(d, { aspect: this.aspect, bg: this.bg, texts: this.texts(t, d) });
   }
 
   willUpdate(changed: Map<string, unknown>) {
@@ -169,12 +169,37 @@ export class FamilyMap extends PhxElement {
     this.vb ??= { ...this.full };
     this.apply();
     svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-    for (const c of svg.querySelectorAll("[data-place]")) c.classList.toggle("on", c.getAttribute("data-place") === this.sel);
+  }
+
+  private texts(t: Texts, d: MapData) {
+    return { you: d.name, line: (l: string) => fill(t.map_line, { name: l }) };
+  }
+
+  /**
+   * Draws lines, places, names and legend again for the visible part, in
+   * screen pixels: zooming enlarges only the background (ADR-0116).
+   */
+  private overlay() {
+    const el = this.renderRoot.querySelector<HTMLElement>(".map");
+    const g = el?.querySelector<SVGGElement>("svg g.ov");
+    const vb = this.vb, d = this.data;
+    if (!el || !g || !vb || !d || !this.pic || !el.clientWidth || !el.clientHeight) return;
+    // "meet": the whole viewBox fits, the longer side leaves a margin that is visible too.
+    const u = Math.max(vb.w / el.clientWidth, vb.h / el.clientHeight);
+    const w = el.clientWidth * u, h = el.clientHeight * u;
+    const area = { x: vb.x - (w - vb.w) / 2, y: vb.y - (h - vb.h) / 2, w, h };
+    g.innerHTML = mapOverlay(d, this.pic, area, u, this.texts(this.t, d)).svg;
+    for (const c of g.querySelectorAll("[data-place]")) {
+      const on = c.getAttribute("data-place") === this.sel;
+      c.classList.toggle("on", on);
+      if (on) c.setAttribute("stroke-width", String(3 * u));
+    }
   }
 
   private apply() {
     const svg = this.renderRoot.querySelector<SVGSVGElement>(".map svg");
     if (svg && this.vb) svg.setAttribute("viewBox", `${this.vb.x} ${this.vb.y} ${this.vb.w} ${this.vb.h}`);
+    this.overlay();
     if (this.bg !== "simple" && !this.tileTimer) this.tileTimer = window.setTimeout(() => { this.tileTimer = 0; this.tiles(); }, 120);
   }
 
