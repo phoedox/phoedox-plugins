@@ -4,7 +4,7 @@ import type { FamilyMap } from "./family-map";
 import { mapSvg, type MapData } from "./origin-map";
 import { defaultOpts, fitSheet, MARGIN, MIN_PT, paperFor, posterSvg, type DateMode, type Orient, type Paper, type PrintOpts } from "./print";
 import {
-  boxLines, H, handleBranch, handleLabel, handleRect, linkPath, neighbour, readSpec, relDash, relPillWidth, specText, toggleLists, W,
+  boxLines, expandable, H, handleBranch, handleLabel, handleRect, linkPath, neighbour, readSpec, relDash, relPillWidth, specText, toggleLists, W,
   type Box, type Chart, type Link, type Rel, type Spec, type Toggles, type View,
 } from "./tree-model";
 
@@ -557,14 +557,10 @@ export class FamilyTree extends PhxElement {
     let ch = this.chart, capped = false;
     try {
       for (let round = 0; round < 40; round++) {
-        let more = false;
-        for (const b of ch.boxes) for (const h of b.handles ?? []) {
-          const br = handleBranch(h);
-          if (h.open || !br || !b.slug) continue;
-          (tg[b.slug] ??= {})[br] = true;
-          more = true;
-        }
-        if (!more) break;
+        // Only within the chosen generations: three stay three.
+        const todo = expandable(ch, this.gens);
+        for (const [slug, br] of todo) (tg[slug] ??= {})[br] = true;
+        if (!todo.length) break;
         if (ch.boxes.length >= MAX_ALL) { capped = true; break; }
         const { open, closed } = toggleLists(tg);
         ch = await this.sdk.tool<Chart>("genealogy.chart", { person: this.cur.root, view: this.view, generations: this.gens, open, closed, lang: this.sdk.ui.locale() });
@@ -587,9 +583,9 @@ export class FamilyTree extends PhxElement {
     }
   }
 
-  /** Branches were opened and none is closed any more. */
+  /** Branches were opened and none within the generations is closed any more. */
   private allOpen() {
-    return Object.keys(this.cur.toggles).length > 0 && !!this.chart?.boxes.every((b) => (b.handles ?? []).every((h) => h.open || !handleBranch(h)));
+    return Object.keys(this.cur.toggles).length > 0 && !!this.chart && expandable(this.chart, this.gens).length === 0;
   }
 
   private go(slug: string) {

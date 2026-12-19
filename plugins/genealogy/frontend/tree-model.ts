@@ -117,6 +117,31 @@ export function specText(s: Spec): string {
 /** Which branch a handle opens or closes. */
 export const handleBranch = (h: Handle): Branch | null => (h.act === "up" ? "parents" : h.act === "sibs" ? "siblings" : h.act === "down" ? "children" : null);
 
+/**
+ * The closed branches "Expand all" opens: siblings always, parents and
+ * children only while they stay within the chosen generations – upwards
+ * gens − 1 rows above the person (none in the descendants view), downwards
+ * as many rows below. So three generations stay three generations.
+ */
+export function expandable(ch: Chart, gens: number): [string, Branch][] {
+  const root = ch.boxes.find((b) => b.root);
+  if (!root) return [];
+  const top = ch.view === "descendants" ? 0 : -(gens - 1), bottom = gens - 1;
+  const out: [string, Branch][] = [];
+  for (const b of ch.boxes) {
+    if (!b.slug) continue;
+    const row = Math.round((b.y - root.y) / RH);
+    for (const h of b.handles ?? []) {
+      const br = handleBranch(h);
+      if (h.open || !br) continue;
+      if (br === "parents" && row - 1 < top) continue;
+      if (br === "children" && row + 1 > bottom) continue;
+      out.push([b.slug, br]);
+    }
+  }
+  return out;
+}
+
 export function handleLabel(h: Handle): string {
   if (h.act === "tree") return "↑";
   if (h.open) return "−";

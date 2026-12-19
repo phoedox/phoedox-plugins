@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-import { handleLabel, handleRect, linkPath, neighbour, readSpec, specText, toggleLists, W, type Box } from "./tree-model";
+import { expandable, handleLabel, handleRect, linkPath, neighbour, readSpec, specText, toggleLists, W, type Box } from "./tree-model";
 
 describe("block format", () => {
   test("reads view, generations and branches like the backend", () => {
@@ -74,4 +74,28 @@ describe("links and keys", () => {
     expect(neighbour(boxes, links, "c", "ArrowRight")).toBe("s");
     expect(neighbour(boxes, links, "c", "ArrowLeft")).toBeNull();
   });
+});
+
+test("expand all stays within the chosen generations", () => {
+  const box = (id: string, row: number, handles: { act: string; open?: boolean }[], root = false) =>
+    ({ id, slug: id, x: 0, y: 500 + row * 120, w: 176, h: 60, name: id, role: "line", root, handles }) as never;
+  const ch = {
+    view: "family", generations: 3, width: 0, height: 0, links: [],
+    boxes: [
+      box("me", 0, [{ act: "sibs" }, { act: "down", open: true }], true),
+      box("grandpa", -2, [{ act: "up" }, { act: "sibs" }]),
+      box("dad", -1, [{ act: "sibs" }]),
+      box("aunt", -1, [{ act: "down" }]),
+      box("cousin", 0, [{ act: "down" }]),
+      box("grandchild", 2, [{ act: "down" }]),
+      box("inlaw", 0, [{ act: "up" }]),
+    ],
+  } as never;
+  expect(expandable(ch, 3)).toEqual([
+    ["me", "siblings"], ["grandpa", "siblings"], ["dad", "siblings"], ["aunt", "children"], ["cousin", "children"], ["inlaw", "parents"],
+  ]);
+  // One more generation opens the grandfather's parents too.
+  expect(expandable(ch, 4)).toContainEqual(["grandpa", "parents"]);
+  // Descendants: nothing above the person.
+  expect(expandable({ ...(ch as object), view: "descendants" } as never, 3)).not.toContainEqual(["inlaw", "parents"]);
 });

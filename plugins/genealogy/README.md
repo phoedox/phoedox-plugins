@@ -33,7 +33,8 @@ questions, uploaded documents, GEDCOM files and their own research.
   ancestors or only the descendants. Single branches open and close with the small
   handles on each person (parents on top, siblings at the side, children below), and the
   block can keep chosen branches open (`open:`) or closed (`closed:`); "Expand all" opens
-  every branch (again: back to the default). The father's relatives open to the left, the
+  every branch within the chosen generations – siblings, and parents and children only as
+  far up and down as the generations reach (again: back to the default). The father's relatives open to the left, the
   mother's to the right, so no other family stands between a couple; when
   older generations push a couple apart, their children hang from a line joining both. In the web app the
   tree is a canvas: drag to move, Ctrl + wheel or pinch to zoom, fit to screen, full
