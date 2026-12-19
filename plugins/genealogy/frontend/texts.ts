@@ -43,6 +43,10 @@ export const texts = {
     map_noplace: "{n} people without a place", map_attr: "Borders: Natural Earth (today)",
     print_map_head: "Print origin map", print_map_default: "Origins of {name}", map_people: "{n} people · {k} places",
     print_map_hint: "For a print shop choose “Save as PDF” in the print dialog and set the paper size there to {paper}.",
+    map_bg: "Background", bg_simple: "Simple", tiles_load: "Load map",
+    tiles_consent: "The map loads tiles from {host}; your browser sends its IP address there.",
+    attr_osm: "© OpenStreetMap contributors", attr_otm: "© OpenStreetMap contributors, SRTM · map style © OpenTopoMap (CC-BY-SA)",
+    print_tiles: "Background tiles are loaded for printing ({n} tiles).",
     print_hint: "What is open in the tree is printed. For a print shop choose “Save as PDF” in the print dialog and set the paper size there to {paper}.",
   },
   de: {
@@ -86,6 +90,10 @@ export const texts = {
     map_noplace: "{n} Personen ohne Ort", map_attr: "Grenzen: Natural Earth (heute)",
     print_map_head: "Herkunftskarte drucken", print_map_default: "Herkunft von {name}", map_people: "{n} Personen · {k} Orte",
     print_map_hint: "Für den Copyshop im Druckdialog „Als PDF speichern“ wählen und dort das Papierformat {paper} einstellen.",
+    map_bg: "Hintergrund", bg_simple: "Einfach", tiles_load: "Karte laden",
+    tiles_consent: "Die Karte lädt Kartenkacheln von {host}; dein Browser schickt dabei seine IP-Adresse dorthin.",
+    attr_osm: "© OpenStreetMap-Mitwirkende", attr_otm: "© OpenStreetMap-Mitwirkende, SRTM · Kartendarstellung © OpenTopoMap (CC-BY-SA)",
+    print_tiles: "Für den Druck werden Kartenkacheln geladen ({n} Kacheln).",
     print_hint: "Gedruckt wird, was im Baum aufgeklappt ist. Für den Copyshop im Druckdialog „Als PDF speichern“ wählen und dort das Papierformat {paper} einstellen.",
   },
 };

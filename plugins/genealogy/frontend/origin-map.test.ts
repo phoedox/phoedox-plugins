@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mapSvg, viewOf, type MapData } from "./origin-map";
+import { mapSvg, mx, my, tilesFor, viewOf, type MapData } from "./origin-map";
 
 const texts = { you: "Tom", line: (l: string) => `${l} line` };
 
@@ -29,31 +29,61 @@ const data: MapData = {
 test("the view holds all places with a margin and a sensible shape", () => {
   const v = viewOf(data.places);
   for (const p of data.places) {
-    expect(p.lon!).toBeGreaterThan(v.lon0);
-    expect(p.lon!).toBeLessThan(v.lon1);
-    expect(p.lat!).toBeGreaterThan(v.lat0);
-    expect(p.lat!).toBeLessThan(v.lat1);
+    expect(mx(p.lon!)).toBeGreaterThan(v.x0);
+    expect(mx(p.lon!)).toBeLessThan(v.x1);
+    expect(my(p.lat!)).toBeGreaterThan(v.y0);
+    expect(my(p.lat!)).toBeLessThan(v.y1);
   }
-  const k = Math.cos((((v.lat0 + v.lat1) / 2) * Math.PI) / 180);
-  const r = ((v.lon1 - v.lon0) * k) / (v.lat1 - v.lat0);
+  const r = (v.x1 - v.x0) / (v.y1 - v.y0);
   expect(r).toBeGreaterThanOrEqual(0.69);
   expect(r).toBeLessThanOrEqual(1.61);
 });
 
 test("a single place still shows its surroundings", () => {
   const v = viewOf([{ lat: 48.1, lon: 11.6 }]);
-  expect(v.lat1 - v.lat0).toBeGreaterThan(1.5);
-  expect(viewOf([]).lat0).toBeLessThan(viewOf([]).lat1);
+  expect(v.y1 - v.y0).toBeGreaterThan(my(47.35) - my(48.85));
+  expect(viewOf([]).y0).toBeLessThan(viewOf([]).y1);
 });
 
 test("with an aspect the area has exactly the screen's shape", () => {
   for (const a of [0.5, 1.3, 2.4]) {
     const v = viewOf(data.places, a);
-    const k = Math.cos((((v.lat0 + v.lat1) / 2) * Math.PI) / 180);
-    expect(((v.lon1 - v.lon0) * k) / (v.lat1 - v.lat0)).toBeCloseTo(a, 2);
+    expect((v.x1 - v.x0) / (v.y1 - v.y0)).toBeCloseTo(a, 6);
     const p = mapSvg(data, { texts, aspect: a });
     expect(p.w / p.h).toBeCloseTo(a, 2);
   }
+});
+
+test("tiles cover the area, lie under the places and stay within the limit", () => {
+  const p = mapSvg(data, { texts, aspect: 1.5, bg: "osm" });
+  expect(p.svg).toContain('<g class="tiles"></g>');
+  expect(p.svg).not.toContain('class="c"');
+  const { z, tiles } = tilesFor(p, "osm", { x: 0, y: 0, w: p.w, h: p.h }, 1200);
+  expect(z).toBeGreaterThan(4);
+  expect(tiles.length).toBeLessThanOrEqual(80);
+  // The tiles cover the whole picture.
+  expect(Math.min(...tiles.map((t) => t.x))).toBeLessThanOrEqual(0);
+  expect(Math.max(...tiles.map((t) => t.x + t.s))).toBeGreaterThanOrEqual(p.w);
+  expect(Math.max(...tiles.map((t) => t.y + t.s))).toBeGreaterThanOrEqual(p.h);
+  // The tile under Mittelstadt (51.0 N, 10.0 E) is the one the formula gives.
+  const n = 2 ** z, tx = Math.floor(mx(10) * n), ty = Math.floor(my(51) * n);
+  const dot = p.places.find((q) => q.slug === "mittelstadt")!;
+  const t = tiles.find((q) => q.href.endsWith(`/${z}/${tx}/${ty}.png`))!;
+  expect(dot.x).toBeGreaterThanOrEqual(t.x);
+  expect(dot.x).toBeLessThan(t.x + t.s);
+  expect(dot.y).toBeGreaterThanOrEqual(t.y);
+  expect(dot.y).toBeLessThan(t.y + t.s);
+  // Fewer tiles on request; OpenTopoMap uses its servers a, b, c.
+  expect(tilesFor(p, "osm", { x: 0, y: 0, w: p.w, h: p.h }, 20000, 12).tiles.length).toBeLessThanOrEqual(12);
+  expect(tilesFor(p, "otm", { x: 0, y: 0, w: p.w, h: p.h }, 1200).tiles[0].href).toMatch(/^https:\/\/[abc]\.tile\.opentopomap\.org\//);
+  expect(tilesFor(p, "simple", { x: 0, y: 0, w: p.w, h: p.h }, 1200).tiles).toEqual([]);
+});
+
+test("on paper the tiles are drawn in with their source", () => {
+  const p = mapSvg(data, { texts, paper: true, aspect: 1.5, bg: "otm", tilePx: 3000 });
+  expect(p.svg).toContain("tile.opentopomap.org");
+  expect(p.svg).toContain("OpenTopoMap (CC-BY-SA)");
+  expect(p.svg.match(/<image /g)!.length).toBeLessThanOrEqual(150);
 });
 
 test("the map has the places, lines in the line colours, borders and a legend", () => {

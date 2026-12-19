@@ -1,8 +1,8 @@
 import { css, html, nothing, PhxElement } from "@phoedox/sdk";
 import { fill, tr, type Texts } from "./texts";
 import type { FamilyMap } from "./family-map";
-import { mapSvg, type MapData } from "./origin-map";
-import { defaultOpts, fitSheet, MARGIN, MIN_PT, paperFor, posterSvg, type DateMode, type Orient, type Paper, type PrintOpts } from "./print";
+import { mapSvg, TILES, type MapData } from "./origin-map";
+import { defaultOpts, fitSheet, MARGIN, MIN_PT, PAPERS, paperFor, posterSvg, type DateMode, type Orient, type Paper, type PrintOpts } from "./print";
 import {
   boxLines, expandable, H, handleBranch, handleLabel, handleRect, linkPath, neighbour, readSpec, relDash, relPillWidth, specText, toggleLists, W,
   type Box, type Chart, type Link, type Rel, type Spec, type Toggles, type View,
@@ -178,6 +178,8 @@ export class FamilyTree extends PhxElement {
   declare pchart: Chart | null;
   declare pmap: MapData | null;
   private popts: PrintOpts | null = null;
+  /** The tile background the map shows on screen ("simple" when none). */
+  private pbg: "simple" | "osm" | "otm" = "simple";
 
   private view: View = "ancestors";
   private gens = 4;
@@ -892,6 +894,9 @@ export class FamilyTree extends PhxElement {
     const map = this.view === "map";
     const title = this.heading || fill(map ? t.print_map_default : t.print_default, { name: this.cur.name });
     if (!this.popts || this.popts.map !== map) this.popts = { ...defaultOpts(title), map, ...(map ? { paper: "a3" as Paper } : {}) };
+    // The map prints with the background shown on screen, so consent is already given.
+    this.pbg = map ? this.$<FamilyMap>("phx-familymap")?.bg ?? "simple" : "simple";
+    if (map && this.popts.bg !== "simple") this.popts = { ...this.popts, bg: this.pbg };
     this.pchart = null;
     this.pmap = null;
     this.printing = true;
@@ -933,7 +938,8 @@ export class FamilyTree extends PhxElement {
     let info = html``;
     if (poster && sheet && this.pmap) {
       info = html`${fill(t.map_people, { n: this.pmap.people.length, k: this.pmap.places.length })} · ${paperName(o.paper)} ${sheet.landscape ? t.landscape : t.portrait}
-        <br>${fill(t.print_map_hint, { paper: paperName(o.paper) })}`;
+        <br>${fill(t.print_map_hint, { paper: paperName(o.paper) })}
+        ${o.bg && o.bg !== "simple" ? html`<br>${fill(t.tiles_consent, { host: TILES[o.bg].host })}` : nothing}`;
     } else if (poster && sheet) {
       const pt = sheet.namePt;
       const better = pt < MIN_PT ? paperFor(poster.w, poster.h) : null;
@@ -956,6 +962,7 @@ export class FamilyTree extends PhxElement {
             <fieldset><legend>${t.heading}</legend>
               <input type="text" aria-label=${t.heading} .value=${o.title} @input=${(e: Event) => this.setOpt("title", (e.target as HTMLInputElement).value)}>
             </fieldset>
+            ${o.map && this.pbg !== "simple" ? html`<fieldset><legend>${t.map_bg}</legend>${seg("bg", [["simple", t.bg_simple], [this.pbg, this.pbg === "osm" ? "OpenStreetMap" : "OpenTopoMap"]])}</fieldset>` : nothing}
             ${o.map ? nothing : html`<fieldset><legend>${t.dates}</legend>${seg<DateMode>("dates", [["none", t.dates_none], ["years", t.dates_years], ["full", t.dates_full]])}</fieldset>
             <fieldset><legend>${t.content}</legend>
               ${ck("places", t.places)}${ck("born", t.birth_names)}${ck("occupation", t.occupations)}${ck("wedding", t.weddings)}${ck("colors", t.colors)}
@@ -982,7 +989,9 @@ export class FamilyTree extends PhxElement {
   private poster(): { svg: string; w: number; h: number; people?: number } | null {
     const o = this.popts!, t = this.t, d = this.pmap;
     // The map takes the shape of the sheet (A sizes: √2), the title adds a bit.
-    if (d) return mapSvg(d, { paper: true, title: o.title, width: 1400, aspect: o.orient === "portrait" ? 0.66 : 1.5, texts: { you: d.name, line: (l) => fill(t.map_line, { name: l }) } });
+    // Tiles at about 120 dpi of the sheet's long side: sharp enough on paper, few requests.
+    const [, long] = PAPERS[o.paper];
+    if (d) return mapSvg(d, { paper: true, title: o.title, width: 1400, aspect: o.orient === "portrait" ? 0.66 : 1.5, bg: o.bg ?? "simple", tilePx: Math.round(((long - 2 * MARGIN) / 25.4) * 120), texts: { you: d.name, line: (l) => fill(t.map_line, { name: l }) } });
     return this.pchart ? posterSvg(this.pchart, o) : null;
   }
 
@@ -994,7 +1003,7 @@ export class FamilyTree extends PhxElement {
   }
 
   /** Prints with the browser's print dialog: only the poster, on one sheet of the chosen size. */
-  private printPoster() {
+  private async printPoster() {
     const { sheet, svg } = this.sizedPoster(), id = "phx-familytree-print";
     document.getElementById(id)?.remove();
     document.getElementById(`${id}-style`)?.remove();
@@ -1015,11 +1024,24 @@ export class FamilyTree extends PhxElement {
     document.body.append(box);
     const cleanup = () => { style.remove(); box.remove(); window.removeEventListener("afterprint", cleanup); };
     window.addEventListener("afterprint", cleanup);
+    // Map tiles must be loaded before the print dialog takes its picture.
+    const imgs = [...box.querySelectorAll("image")];
+    if (imgs.length) {
+      this.sdk.ui.toast(fill(this.t.print_tiles, { n: imgs.length }));
+      await Promise.race([Promise.all([...new Set(imgs.map((i) => i.getAttribute("href") ?? ""))].map(loadImage)), sleep(15000)]);
+    }
     window.print();
   }
 
-  private downloadSvg() {
-    const { svg } = this.sizedPoster();
+  private async downloadSvg() {
+    let { svg } = this.sizedPoster();
+    // Tiles go into the file, so it opens without the network (falls back to the links).
+    const hrefs = [...new Set([...svg.matchAll(/href="(https:\/\/[^"]+)"/g)].map((m) => m[1]))];
+    if (hrefs.length) {
+      this.sdk.ui.toast(fill(this.t.print_tiles, { n: hrefs.length }));
+      const data = await Promise.all(hrefs.map((h) => dataUrl(h).catch(() => h)));
+      hrefs.forEach((h, i) => { svg = svg.split(`href="${h}"`).join(`href="${data[i]}"`); });
+    }
     const name = (this.popts!.title || this.t.tree).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "family-tree";
     const url = URL.createObjectURL(new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n${svg}`], { type: "image/svg+xml" }));
     const a = document.createElement("a");
@@ -1028,4 +1050,13 @@ export class FamilyTree extends PhxElement {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const loadImage = (src: string) => new Promise<void>((r) => { const i = new Image(); i.onload = i.onerror = () => r(); i.src = src; });
+async function dataUrl(src: string): Promise<string> {
+  const res = await fetch(src);
+  if (!res.ok) throw new Error(String(res.status));
+  const blob = await res.blob();
+  return new Promise((r, j) => { const f = new FileReader(); f.onload = () => r(String(f.result)); f.onerror = j; f.readAsDataURL(blob); });
 }

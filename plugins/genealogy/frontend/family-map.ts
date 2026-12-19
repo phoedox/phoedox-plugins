@@ -1,6 +1,15 @@
 import { css, html, nothing, PhxElement } from "@phoedox/sdk";
 import { fill, tr, type Texts } from "./texts";
-import { mapSvg, type MapData, type MapPerson, type MapPicture } from "./origin-map";
+import { mapSvg, TILES, tilesFor, type Bg, type MapData, type MapPerson, type MapPicture } from "./origin-map";
+
+// The reader's choice of background and their consent to tiles, per browser.
+const KEY = "phx-genealogy-map-bg";
+const store = {
+  get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode: only this visit */ } },
+};
+const consented = new Set<string>();
+const agreed = (bg: Bg) => bg === "simple" || consented.has(bg) || store.get(`${KEY}-ok-${bg}`) === "1";
 
 type VB = { x: number; y: number; w: number; h: number };
 
@@ -9,12 +18,14 @@ type VB = { x: number; y: number; w: number; h: number };
  * ancestors at their places, lines from the parents to the child in the
  * colour of the family line. Drag to move, Ctrl + wheel or pinch to zoom,
  * a place shows who comes from there. Places without coordinates can be
- * looked up in OpenStreetMap, one at a time.
+ * looked up in OpenStreetMap, one at a time. The background is the
+ * built-in borders or, once the reader agreed, tiles of OpenStreetMap or
+ * OpenTopoMap (ADR-0118).
  */
 export class FamilyMap extends PhxElement {
   static properties = {
     root: {}, gens: { type: Number }, lines: { type: Number },
-    data: { state: true }, sel: { state: true }, busy: { state: true }, failed: { state: true },
+    data: { state: true }, sel: { state: true }, busy: { state: true }, failed: { state: true }, choice: { state: true },
   };
   static styles = css`
     :host { display: block; position: relative; height: 100%; }
@@ -47,7 +58,8 @@ export class FamilyMap extends PhxElement {
     aside li a { color: var(--accent); cursor: pointer; text-decoration: none; }
     aside li small { color: var(--muted); }
     @media (hover: hover) and (pointer: fine) { aside li a:hover { text-decoration: underline; } }
-    .attr { position: absolute; right: 54px; bottom: 6px; font-size: 11px; color: var(--muted); pointer-events: none; }
+    .attr { position: absolute; right: 54px; bottom: 4px; font-size: 11px; color: var(--muted); background: color-mix(in srgb, var(--surface) 80%, transparent); padding: 1px 6px; border-radius: 6px; text-decoration: none; }
+    a.attr { color: var(--fg); }
     .empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); padding: 20px; text-align: center; pointer-events: none; }
     @media (max-width: 600px) { aside { right: 10px; bottom: 54px; width: calc(100% - 20px); max-height: 45%; } }
   `;
@@ -59,6 +71,8 @@ export class FamilyMap extends PhxElement {
   declare sel: string | null;
   declare busy: string | null;
   declare failed: boolean;
+  /** The background the reader picked; tiles show once they agreed. */
+  declare choice: Bg;
 
   private seq = 0;
   private pic: MapPicture | null = null;
@@ -86,6 +100,24 @@ export class FamilyMap extends PhxElement {
     this.sel = null;
     this.busy = null;
     this.failed = false;
+    const b = store.get(KEY);
+    this.choice = b === "osm" || b === "otm" ? b : "simple";
+  }
+
+  /** The background shown: tiles only after consent. */
+  get bg(): Bg { return agreed(this.choice) ? this.choice : "simple"; }
+
+  private pick(b: Bg) {
+    this.choice = b;
+    store.set(KEY, b);
+    this.draw();
+  }
+
+  private agree() {
+    consented.add(this.choice);
+    store.set(`${KEY}-ok-${this.choice}`, "1");
+    this.draw();
+    this.requestUpdate();
   }
 
   private get t(): Texts { return tr(this.sdk); }
@@ -105,7 +137,7 @@ export class FamilyMap extends PhxElement {
   private draw() {
     if (!this.data) return;
     const t = this.t, d = this.data;
-    this.pic = mapSvg(d, { aspect: this.aspect, texts: { you: d.name, line: (l) => fill(t.map_line, { name: l }) } });
+    this.pic = mapSvg(d, { aspect: this.aspect, bg: this.bg, texts: { you: d.name, line: (l) => fill(t.map_line, { name: l }) } });
   }
 
   willUpdate(changed: Map<string, unknown>) {
@@ -143,6 +175,32 @@ export class FamilyMap extends PhxElement {
   private apply() {
     const svg = this.renderRoot.querySelector<SVGSVGElement>(".map svg");
     if (svg && this.vb) svg.setAttribute("viewBox", `${this.vb.x} ${this.vb.y} ${this.vb.w} ${this.vb.h}`);
+    if (this.bg !== "simple" && !this.tileTimer) this.tileTimer = window.setTimeout(() => { this.tileTimer = 0; this.tiles(); }, 120);
+  }
+
+  private tileTimer = 0;
+
+  /** Puts the tiles for the visible part in, at the screen's resolution; keeps those already there. */
+  private tiles() {
+    const layer = this.renderRoot.querySelector<SVGGElement>(".map svg g.tiles");
+    const el = this.renderRoot.querySelector<HTMLElement>(".map");
+    if (!layer || !el || !this.pic || !this.vb) return;
+    const px = el.clientWidth * Math.min(2, window.devicePixelRatio || 1);
+    const { tiles } = tilesFor(this.pic, this.bg, this.vb, px, 60);
+    const want = new Map(tiles.map((t) => [t.href, t]));
+    for (const img of [...layer.children]) if (!want.has(img.getAttribute("href") ?? "")) img.remove();
+    const have = new Set([...layer.children].map((img) => img.getAttribute("href")));
+    for (const t of tiles) {
+      if (have.has(t.href)) continue;
+      const img = document.createElementNS("http://www.w3.org/2000/svg", "image");
+      img.setAttribute("href", t.href);
+      img.setAttribute("x", String(t.x));
+      img.setAttribute("y", String(t.y));
+      img.setAttribute("width", String(t.s + 0.6));
+      img.setAttribute("height", String(t.s + 0.6));
+      img.setAttribute("preserveAspectRatio", "none");
+      layer.append(img);
+    }
   }
 
   /** The point under the screen position in map units, with the scale. */
@@ -281,8 +339,13 @@ export class FamilyMap extends PhxElement {
         .innerHTML=${pic.svg}></div>
       ${d.places.length ? nothing : html`<div class="empty">${t.map_empty}</div>`}
       <div class="top">
+        <span class="seg" role="group" aria-label=${t.map_bg}>${([["simple", t.bg_simple], ["osm", "OpenStreetMap"], ["otm", "OpenTopoMap"]] as const).map(([b, label]) =>
+          html`<button aria-pressed=${this.choice === b} @click=${() => this.pick(b)}>${label}</button>`)}</span>
         <span class="seg" role="group" aria-label=${t.map_colors}>${([[1, t.parents], [2, t.grandparents], [3, t.great_grandparents]] as const).map(([n, label]) =>
           html`<button aria-pressed=${this.lines === n} @click=${() => (this.lines = n)}>${label}</button>`)}</span>
+        ${this.choice !== "simple" && !agreed(this.choice) ? html`<span class="note">
+          <span>${fill(t.tiles_consent, { host: TILES[this.choice].host })}</span>
+          <button class="btn" @click=${() => this.agree()}>${this.icon("map-pin", 13)} ${t.tiles_load}</button></span>` : nothing}
         ${missing || d.noPlace ? html`<span class="note">
           ${missing ? html`<span>${fill(t.map_missing, { n: missing })}</span>
             <button class="btn" ?disabled=${!!this.busy} aria-busy=${this.busy ? "true" : "false"} @click=${() => this.geocode()}>${this.icon("map-pin", 13)} ${this.busy ?? t.geocode}</button>
@@ -295,6 +358,7 @@ export class FamilyMap extends PhxElement {
         <button class="ib" aria-label=${t.fit} title=${t.fit} @click=${() => this.fit()}>${this.icon("maximize")}</button>
       </div>
       ${this.panel()}
-      <span class="attr">${t.map_attr}</span>`;
+      ${this.bg === "simple" ? html`<span class="attr">${t.map_attr}</span>`
+        : html`<a class="attr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">${this.bg === "otm" ? t.attr_otm : t.attr_osm}</a>`}`;
   }
 }

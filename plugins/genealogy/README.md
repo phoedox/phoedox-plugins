@@ -55,9 +55,14 @@ questions, uploaded documents, GEDCOM files and their own research.
   a place lists the people from there; "Show their origins" moves the map to one of them.
   Places still without coordinates can be looked up in OpenStreetMap with one button
   (only the place names are sent, one per second; the coordinates are stored on the place
-  with where they came from). The map is drawn by the plugin itself from Natural Earth
-  borders of today, without map tiles from other servers, so it prints like the tree
-  (A4 to A0, its own title) and works offline.
+  with where they came from). By default the map is drawn by the plugin itself from
+  Natural Earth borders of today, without map tiles from other servers, so it works
+  offline. "Background" switches to **OpenStreetMap** or **OpenTopoMap** (relief): only
+  after the reader agrees, because their browser then loads tiles from
+  tile.openstreetmap.org or opentopomap.org and sends its IP address there; the choice
+  and the consent are remembered in this browser. The map prints like the tree (A4 to
+  A0, its own title), with the tiles drawn in at about 120 dpi; "Download SVG" embeds
+  them, so the file opens without the network.
   Partners are joined by a solid line, a divorced couple (`divorce_date`) by a dashed one.
   Adopted, foster and step children (parent relation `type`) get a dashed, dotted or
   dash-dotted line to their parents and a marker on their box; GEDCOM import and export
@@ -171,6 +176,9 @@ The country borders of the map come from [Natural Earth](https://www.naturaleart
 (public domain) via world-atlas, simplified and built into the plugin
 (`tools/basemap.ts` regenerates `frontend/basemap-data.ts`). Place coordinates found
 online are © OpenStreetMap contributors (ODbL); the source is stored on the place.
+Map tiles: © OpenStreetMap contributors (ODbL), served by the OpenStreetMap Foundation
+under its tile usage policy; OpenTopoMap © OpenStreetMap contributors, SRTM, map style ©
+OpenTopoMap (CC-BY-SA). The attribution is shown on the map and printed on the sheet.
 
 ## Development
 

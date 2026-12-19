@@ -21,6 +21,8 @@ export interface PrintOpts {
   title: string;
   /** The origin map instead of the tree (only paper, orientation and title apply). */
   map?: boolean;
+  /** Background of the map: the built-in borders or tiles the reader agreed to. */
+  bg?: "simple" | "osm" | "otm";
 }
 
 export const defaultOpts = (title: string): PrintOpts => ({

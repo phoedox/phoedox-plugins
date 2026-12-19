@@ -63,7 +63,8 @@ and stored in the first form.
    (map: the origin map, ancestors at their birth places with lines to the child,
    coloured by family line; places need lat/lon – `genealogy.map` lists those without,
    `genealogy.geocode` looks one up in OpenStreetMap, one per second; only places, never
-   people),
+   people; readers can switch its background to OpenStreetMap or OpenTopoMap tiles
+   after agreeing to load them),
    `generations: 4` and, to show side branches, `open: @person siblings` (also
    `parents`, `children`; `closed:` hides them). `genealogy.find` finds people by name,
    birth name, year or place. People print the block with its printer button as a
