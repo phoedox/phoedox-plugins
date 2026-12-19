@@ -50,11 +50,11 @@ func TestOptionsAndOrder(t *testing.T) {
 
 func TestProblems(t *testing.T) {
 	for src, want := range map[string]string{
-		"":                        "no events",
-		"Moved in":                "starts with a date",
-		"2024-13 Bad month":       "unknown date",
-		"31.2.2024 Bad day":       "unknown date",
-		"2024 – 2020 Backwards":   "before the start",
+		"":                         "no events",
+		"Moved in":                 "starts with a date",
+		"2024-13 Bad month":        "unknown date",
+		"31.2.2024 Bad day":        "unknown date",
+		"2024 – 2020 Backwards":    "before the start",
 		"layout: diagonal\n2020 A": "vertical or horizontal",
 	} {
 		_, ps := Parse(src)
