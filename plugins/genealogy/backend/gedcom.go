@@ -166,16 +166,41 @@ func ImportGEDCOM(src, source string) (AddInput, int, error) {
 			if n.val("_RUFNAME") != "" {
 				p.CallName = n.val("_RUFNAME")
 			}
+			var married *NameUse // the married name that is the current surname
 			if m := n.val("_MARNM"); m != "" {
 				p.BirthName, p.Surname = p.Surname, m
+				married = &NameUse{Name: m, Kind: "married"}
 			}
+			// Several married names: the last is the current surname, the
+			// earlier ones become further surnames (details from a NOTE).
 			for _, other := range r.all("NAME")[1:] {
 				g, s := splitGEDName(other.value)
-				if t := other.val("TYPE"); strings.EqualFold(t, "married") || strings.EqualFold(t, "MARRIED") {
-					p.BirthName, p.Surname = firstNonEmpty(p.BirthName, p.Surname), s
+				s = firstNonEmpty(other.val("SURN"), s)
+				kind := gedNameKind(other.val("TYPE"))
+				if kind == "" || s == "" {
+					p.OtherNames = strings.Trim(p.OtherNames+"; "+strings.TrimSpace(g+" "+s), "; ")
 					continue
 				}
-				p.OtherNames = strings.Trim(p.OtherNames+"; "+strings.TrimSpace(g+" "+s), "; ")
+				n := NameUse{Name: s, Kind: kind}
+				if note := other.val("NOTE"); note != "" {
+					if ns := ParseSurnames(s + " (" + note + ")"); len(ns) == 1 {
+						n = ns[0]
+						n.Kind = firstNonEmpty(n.Kind, kind)
+					}
+				}
+				if kind != "married" {
+					p.Surnames = append(p.Surnames, n)
+					continue
+				}
+				if strings.EqualFold(p.Surname, s) && p.BirthName != "" {
+					continue
+				}
+				if p.BirthName == "" {
+					p.BirthName = p.Surname
+				} else if married != nil {
+					p.Surnames = append(p.Surnames, *married)
+				}
+				married, p.Surname = &n, s
 			}
 		}
 		p.Sex = normSex(r.val("SEX"))
@@ -461,6 +486,21 @@ func ExportGEDCOM(f *Family, mode string, now, years int, root *Person) string {
 			if c := attr(p.Entity, "call_name"); c != "" {
 				w(2, "NICK", c)
 			}
+			// Further surnames in order, then the current one as the last married
+			// name (that is how the import reads them back).
+			for _, n := range p.Surnames() {
+				w(1, "NAME", strings.TrimSpace(p.Given()+" /"+n.Name+"/"))
+				w(2, "TYPE", map[string]string{"married": "married", "adoption": "adopted", "change": "name change"}[n.Kind]+map[bool]string{true: "aka"}[n.Kind == "alias" || n.Kind == "" && n.Partner == ""]+map[bool]string{true: "married"}[n.Kind == "" && n.Partner != ""])
+				m := n
+				if q := p.partnerOf(n); q != nil && !pv.Anonymous(q) {
+					m.Partner = strings.TrimSpace(q.Given() + " " + q.Surname())
+				} else if strings.HasPrefix(n.Partner, "@") || q != nil {
+					m.Partner = ""
+				}
+				if s := m.String(); s != m.Name {
+					w(2, "NOTE", strings.TrimSuffix(strings.TrimPrefix(s, m.Name+" ("), ")"))
+				}
+			}
 			if bn := attr(p.Entity, "birth_name"); bn != "" && p.Surname() != "" && bn != p.Surname() {
 				w(1, "NAME", strings.TrimSpace(p.Given()+" /"+p.Surname()+"/"))
 				w(2, "TYPE", "married")
@@ -629,4 +669,18 @@ func famParents(a, b *Person) []*Person {
 		}
 	}
 	return out
+}
+
+// gedNameKind maps the TYPE of a further NAME: married, adopted and name
+// changes become further surnames; aka, birth and others stay other names.
+func gedNameKind(t string) string {
+	switch strings.ToLower(strings.TrimSpace(t)) {
+	case "married":
+		return "married"
+	case "adopted", "adoption":
+		return "adoption"
+	case "name change", "change", "changed":
+		return "change"
+	}
+	return ""
 }

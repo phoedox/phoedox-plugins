@@ -14,7 +14,10 @@ questions, uploaded documents, GEDCOM files and their own research.
 ## What it adds
 
 - **Kinds** (labels in English and German; projects add own fields under *Kinds & fields*):
-  - `relative` – given names, call name, surname, birth name, other names and spellings,
+  - `relative` – given names, call name, surname, birth name, further surnames (one per
+    marriage, name changes, adoption: `Huber (married to @josef-huber, 1921–1934); Weber
+    (name change, from 1950)`; the entry page lists them as “Names”, search finds every
+    one, GEDCOM keeps them as further `NAME` records), other names and spellings,
     sex, birth, baptism with godparents, denomination, occupations, death with cause,
     burial, grave, living, notes. Dates may be exact or approximate (`about 1850`,
     `before 1900`, `between 1850 and 1855`; German and GEDCOM forms are understood).
@@ -120,6 +123,7 @@ vague (`about 1850`, `before 1900`); places name today's place and its district.
   "sources": [{ "ref": "fb", "title": "Family book Müller", "source_type": "family_book" }],
   "people": [
     { "ref": "anna", "given_names": "Anna Maria", "surname": "Müller", "birth_name": "Schmidt", "sex": "female",
+      "surnames": [{ "name": "Weber", "kind": "married", "partner": "@georg-weber-1915", "to": "1944" }],
       "birth": { "date": "12.03.1921", "place": { "name": "Kirchheim unter Teck", "district": "Landkreis Esslingen" } },
       "death": { "date": "2003-11-02" },
       "sources": [{ "source": "fb", "facts": "birth", "page": "3" }] },
@@ -145,7 +149,7 @@ given to an AI client instead: it reads it and writes it with `genealogy.add_fam
 | `genealogy.chart` | The laid-out chart (boxes, handles and links) for the web app: view family, ancestors or descendants, with `open` and `closed` branches |
 | `genealogy.map` | The origin map of a relative: ancestors at their places, parent → child links, the family lines (`lines` 1–3) and the places still without coordinates |
 | `genealogy.geocode` | Look one place up in OpenStreetMap (Nominatim) and store `lat`/`lon` with the source; one place per call, at most one per second |
-| `genealogy.find` | Relatives by words of the name, birth name, a year or a place (Müller = Mueller) |
+| `genealogy.find` | Relatives by words of the name, birth name, further surnames, a year or a place (Müller = Mueller) |
 | `genealogy.add_family` | Add or complete people, parents, partners, siblings and sources in one call; finds existing people, fills empty fields, replaces approximate dates with exact ones that fit, reports differences |
 | `genealogy.import_gedcom` | Import a GEDCOM 5.5.1 or 7 file; people already in the tree are completed, not doubled (`dry_run` counts first) |
 | `genealogy.import_json` | Import a JSON file in the add_family format (the import dialog uses it) |

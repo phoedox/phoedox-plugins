@@ -324,11 +324,13 @@ func RenderBlock(h Host, in pdk.BlockRender) (pdk.BlockResult, error) {
 
 // CardData is a person for the entry view (genealogy.person, format json).
 type CardData struct {
-	Slug     string     `json:"slug"`
-	Name     string     `json:"name"`
-	Life     string     `json:"life,omitempty"`
-	Living   bool       `json:"living"`
-	Events   []CardItem `json:"events"`
+	Slug   string     `json:"slug"`
+	Name   string     `json:"name"`
+	Life   string     `json:"life,omitempty"`
+	Living bool       `json:"living"`
+	Events []CardItem `json:"events"`
+	// Names over time, only when there are further surnames (ADR-0119).
+	Names    []CardItem `json:"names,omitempty"`
 	Parents  []CardItem `json:"parents"`
 	Partners []CardItem `json:"partners"`
 	Children []CardItem `json:"children"`
@@ -365,6 +367,17 @@ func Card(f *Family, p *Person, now, years int, lg string) CardData {
 		}
 		item.Text = text
 		c.Events = append(c.Events, item)
+	}
+	if ns := p.Surnames(); len(ns) > 0 {
+		if bn := attr(p.Entity, "birth_name"); bn != "" {
+			c.Names = append(c.Names, CardItem{Label: "birth_name", Text: bn})
+		}
+		for _, n := range ns {
+			c.Names = append(c.Names, CardItem{Label: firstNonEmpty(n.Kind, "surname"), Text: n.Name, Note: strings.Join(p.nameDetails(f, n, lg, false), " · ")})
+		}
+		if s := attr(p.Entity, "surname"); s != "" {
+			c.Names = append(c.Names, CardItem{Label: "current", Text: s})
+		}
 	}
 	ev("birth", p.Birth, relBorn, "")
 	ev("baptism", p.Baptism, relBaptized, attr(p.Entity, "godparents"))

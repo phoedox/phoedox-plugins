@@ -52,7 +52,7 @@ func FindPeople(f *Family, query string, limit int, lang string) []Found {
 	}
 	for _, p := range f.People {
 		b := box(p, open(), lang)
-		hay := foldSearch(strings.Join([]string{p.Name, p.Given(), p.Surname(), attr(p.Entity, "birth_name"), attr(p.Entity, "call_name"), p.Life(), b.Place, p.Slug}, " "))
+		hay := foldSearch(strings.Join([]string{p.Name, p.Given(), p.Surname(), attr(p.Entity, "birth_name"), strings.Join(p.AllSurnames(), " "), attr(p.Entity, "call_name"), p.Life(), b.Place, p.Slug}, " "))
 		ok := true
 		for _, w := range words {
 			if !strings.Contains(hay, w) {

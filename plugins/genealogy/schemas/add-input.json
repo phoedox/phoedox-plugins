@@ -27,8 +27,47 @@
           "birth_name": {
             "type": "string"
           },
+          "surnames": {
+            "type": "array",
+            "description": "Further surnames between birth name and current surname, e.g. one per marriage. Merged with the names already recorded.",
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "married",
+                    "change",
+                    "adoption",
+                    "alias"
+                  ]
+                },
+                "partner": {
+                  "type": "string",
+                  "description": "Ref of a person in people, @slug, or the partner's name as written"
+                },
+                "from": {
+                  "type": "string",
+                  "description": "Date or year the name was taken (marriages: empty takes the wedding date)"
+                },
+                "to": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            }
+          },
           "other_names": {
-            "type": "string"
+            "type": "string",
+            "description": "Other names and spellings; surnames someone had over time go in surnames"
           },
           "sex": {
             "type": "string",

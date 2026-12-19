@@ -314,8 +314,7 @@ func duplicates(people []*Person) [][2]*Person {
 			if firstGiven(a) == "" || firstGiven(a) != firstGiven(b) {
 				continue
 			}
-			sa := map[string]bool{normName(attr(a.Entity, "surname")): true, normName(attr(a.Entity, "birth_name")): true}
-			if !(sa[normName(attr(b.Entity, "surname"))] && normName(attr(b.Entity, "surname")) != "") && !(sa[normName(attr(b.Entity, "birth_name"))] && normName(attr(b.Entity, "birth_name")) != "") {
+			if !shareSurname(a, b) {
 				continue
 			}
 			ya, yb := bornYear(a), bornYear(b)
@@ -329,6 +328,20 @@ func duplicates(people []*Person) [][2]*Person {
 		}
 	}
 	return out
+}
+
+// shareSurname tells whether two people had one surname in common at some time.
+func shareSurname(a, b *Person) bool {
+	sa := map[string]bool{}
+	for _, n := range a.AllSurnames() {
+		sa[normName(n)] = true
+	}
+	for _, n := range b.AllSurnames() {
+		if sa[normName(n)] {
+			return true
+		}
+	}
+	return false
 }
 
 func sameParents(a, b *Person) bool {
@@ -363,6 +376,13 @@ func Profile(f *Family, p *Person, now, years int, lang string) string {
 	row("Call name", attr(p.Entity, "call_name"))
 	row("Surname", attr(p.Entity, "surname"))
 	row("Birth name", attr(p.Entity, "birth_name"))
+	if ns := p.Surnames(); len(ns) > 0 {
+		lines := make([]string, len(ns))
+		for i, n := range ns {
+			lines[i] = p.NameLine(f, n, lang)
+		}
+		row("Further surnames", strings.Join(lines, "; "))
+	}
 	row("Other names", attr(p.Entity, "other_names"))
 	row("Sex", attr(p.Entity, "sex"))
 	event := func(label string, d Date, rel string, extra string) {

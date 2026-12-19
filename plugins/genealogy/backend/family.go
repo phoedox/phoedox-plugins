@@ -51,7 +51,7 @@ type Person struct {
 	// sibling: "half", "step" or "foster" (relation attribute type).
 	SiblingRel map[*Person]string
 	// sibFrom: the sibling_of edge to this sibling starts here.
-	sibFrom map[*Person]bool
+	sibFrom  map[*Person]bool
 	Places   []PlaceRef
 	Parishes []*Entry
 	Sources  []SourceRef

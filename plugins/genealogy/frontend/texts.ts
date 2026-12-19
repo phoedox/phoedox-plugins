@@ -5,6 +5,7 @@ export const texts = {
   en: {
     family: "Family", ancestors: "Ancestors", descendants: "Descendants", generations: "Generations", view: "View",
     center: "Show their tree", open: "Open entry",
+    names: "Names", name_kind: { birth_name: "Born", married: "Married", change: "Changed", adoption: "Adopted", alias: "Also", surname: "Name", current: "Today" } as Record<string, string>,
     living: "Probably living – hidden outside the project", birth: "Birth", baptism: "Baptism", parish: "Parish", occupation: "Occupation",
     residence: "Lived in", death: "Death", burial: "Burial", parents: "Parents", partners: "Partners", children: "Children", siblings: "Siblings",
     half: "half", half_sibling: "Half sibling", sources: "Sources", open_points: "Still open", nothing: "Nothing recorded yet.", none_open: "Nothing open – well documented.",
@@ -52,6 +53,7 @@ export const texts = {
   de: {
     family: "Familie", ancestors: "Vorfahren", descendants: "Nachkommen", generations: "Generationen", view: "Ansicht",
     center: "Ihren Stammbaum zeigen", open: "Eintrag öffnen",
+    names: "Namen", name_kind: { birth_name: "Geboren", married: "Ehename", change: "Geändert", adoption: "Adoptiert", alias: "Auch", surname: "Name", current: "Heute" } as Record<string, string>,
     living: "Lebt vermutlich – außerhalb des Projekts verborgen", birth: "Geburt", baptism: "Taufe", parish: "Kirchengemeinde", occupation: "Beruf",
     residence: "Wohnort", death: "Tod", burial: "Beerdigung", parents: "Eltern", partners: "Partner", children: "Kinder", siblings: "Geschwister",
     half: "halb", half_sibling: "Halbgeschwister", sources: "Quellen", open_points: "Noch offen", nothing: "Noch nichts erfasst.", none_open: "Nichts offen – gut belegt.",

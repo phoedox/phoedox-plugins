@@ -21,28 +21,30 @@ type AddInput struct {
 }
 
 type PersonIn struct {
-	Ref          string        `json:"ref"`
-	Slug         string        `json:"slug"`
-	GivenNames   string        `json:"given_names"`
-	CallName     string        `json:"call_name"`
-	Surname      string        `json:"surname"`
-	BirthName    string        `json:"birth_name"`
-	OtherNames   string        `json:"other_names"`
-	Sex          string        `json:"sex"`
-	Birth        *EventIn      `json:"birth"`
-	Baptism      *EventIn      `json:"baptism"`
-	Death        *EventIn      `json:"death"`
-	Burial       *EventIn      `json:"burial"`
-	Godparents   string        `json:"godparents"`
-	Denomination string        `json:"denomination"`
-	Occupation   string        `json:"occupation"`
-	Cause        string        `json:"cause_of_death"`
-	Grave        string        `json:"grave"`
-	Living       string        `json:"living"`
-	Notes        string        `json:"notes"`
-	Parish       *ParishIn     `json:"parish"`
-	Residences   []ResidenceIn `json:"residences"`
-	Cites        []CiteIn      `json:"sources"`
+	Ref          string   `json:"ref"`
+	Slug         string   `json:"slug"`
+	GivenNames   string   `json:"given_names"`
+	CallName     string   `json:"call_name"`
+	Surname      string   `json:"surname"`
+	BirthName    string   `json:"birth_name"`
+	OtherNames   string   `json:"other_names"`
+	Sex          string   `json:"sex"`
+	Birth        *EventIn `json:"birth"`
+	Baptism      *EventIn `json:"baptism"`
+	Death        *EventIn `json:"death"`
+	Burial       *EventIn `json:"burial"`
+	Godparents   string   `json:"godparents"`
+	Denomination string   `json:"denomination"`
+	Occupation   string   `json:"occupation"`
+	Cause        string   `json:"cause_of_death"`
+	Grave        string   `json:"grave"`
+	Living       string   `json:"living"`
+	Notes        string   `json:"notes"`
+	// Surnames are further surnames (marriages, name changes); a partner may be a ref of people.
+	Surnames   []NameUse     `json:"surnames"`
+	Parish     *ParishIn     `json:"parish"`
+	Residences []ResidenceIn `json:"residences"`
+	Cites      []CiteIn      `json:"sources"`
 	// Overwrite replaces values that differ (else only empty fields are filled).
 	Overwrite bool `json:"overwrite"`
 	// Extra are further attributes (fields the project added to the kind).
@@ -475,7 +477,10 @@ func (pl *planner) match(in PersonIn) *Person {
 		if firstGiven(p) != given {
 			continue
 		}
-		names := []string{normName(attr(p.Entity, "surname")), normName(attr(p.Entity, "birth_name"))}
+		var names []string
+		for _, s := range p.AllSurnames() {
+			names = append(names, normName(s))
+		}
 		want := []string{normName(in.Surname), normName(in.BirthName)}
 		same := false
 		for _, a := range names {
@@ -544,6 +549,14 @@ func PlanAdd(f *Family, in AddInput) *Plan {
 			srcRefs[s.Ref] = slug
 		}
 	}
+	type surnamesJob struct {
+		slug, who string
+		existing  bool
+		base      pdk.Entity
+		attrs     map[string]any
+		names     []NameUse
+	}
+	var later []surnamesJob
 	for i, p := range in.People {
 		cur := pl.match(p)
 		var base pdk.Entity
@@ -580,6 +593,9 @@ func PlanAdd(f *Family, in AddInput) *Plan {
 			if _, taken := attrs[k]; !taken && attr(base, k) == "" && validAttr(k) {
 				attrs[k] = v
 			}
+		}
+		if len(p.Surnames) > 0 {
+			later = append(later, surnamesJob{slug: slug, existing: cur != nil, base: base, attrs: attrs, names: p.Surnames, who: who})
 		}
 		if cur == nil {
 			plan.Upserts = append(plan.Upserts, pdk.GraphOp{Op: "upsert", Kind: kindRelative, ID: slug, Name: name, Attrs: attrs})
@@ -634,6 +650,33 @@ func PlanAdd(f *Family, in AddInput) *Plan {
 		if c != "" && p != "" && c != p {
 			pl.link(c, relChild, p, compact(map[string]any{"type": r.Type}))
 		}
+	}
+	// Further surnames once every ref is known: partners become "@slug".
+	for _, j := range later {
+		add := make([]NameUse, 0, len(j.names))
+		for _, n := range j.names {
+			if r := strings.TrimSpace(n.Partner); r != "" {
+				if s, ok := plan.refs[r]; ok {
+					n.Partner = "@" + s
+				} else if q := pl.f.BySlug[strings.TrimPrefix(r, "@")]; q != nil {
+					n.Partner = "@" + q.Slug
+				}
+			}
+			if n.Kind != "" && n.Kind != "married" && n.Kind != "change" && n.Kind != "adoption" && n.Kind != "alias" {
+				n.Note, n.Kind = strings.TrimSpace(n.Kind+" "+n.Note), ""
+			}
+			add = append(add, n)
+		}
+		old := attr(j.base, "surnames")
+		v := FormatSurnames(MergeSurnames(ParseSurnames(old), add))
+		if v == old || v == "" {
+			continue
+		}
+		if len(j.attrs) == 0 && j.existing {
+			plan.Upserts = append(plan.Upserts, pdk.GraphOp{Op: "upsert", Kind: kindRelative, ID: j.slug, Attrs: j.attrs})
+			plan.Updated = append(plan.Updated, j.who)
+		}
+		j.attrs["surnames"] = v
 	}
 	for _, r := range in.Partners {
 		a, b := pl.resolve(r.A), pl.resolve(r.B)

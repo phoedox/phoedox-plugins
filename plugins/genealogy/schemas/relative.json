@@ -50,6 +50,17 @@
         }
       }
     },
+    "surnames": {
+      "type": "string",
+      "title": "Further surnames",
+      "description": "Surnames between the birth name and the current one, oldest first, separated by ';', with reason, partner and years in brackets, e.g. 'Huber (married to @josef-huber, 1921–1934); Weber (name change, from 1950)'",
+      "x-i18n": {
+        "de": {
+          "title": "Weitere Nachnamen",
+          "description": "Nachnamen zwischen Geburtsname und heutigem Namen, älteste zuerst, getrennt durch ';', mit Grund, Partner und Jahren in Klammern, z. B. 'Huber (verheiratet mit @josef-huber, 1921–1934); Weber (Namensänderung, ab 1950)'"
+        }
+      }
+    },
     "other_names": {
       "type": "string",
       "title": "Other names and spellings",

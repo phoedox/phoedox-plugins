@@ -5,7 +5,7 @@ import { tr } from "./texts";
 
 interface Item { label?: string; text: string; slug?: string; note?: string; rel?: "adopted" | "foster" | "step" }
 interface Gap { kind: string; what: string; hint?: string }
-interface CardData { slug: string; name: string; life?: string; living: boolean; events: Item[]; parents: Item[]; partners: Item[]; children: Item[]; siblings: Item[]; sources: Item[]; gaps: Gap[] }
+interface CardData { slug: string; name: string; life?: string; living: boolean; events: Item[]; names?: Item[]; parents: Item[]; partners: Item[]; children: Item[]; siblings: Item[]; sources: Item[]; gaps: Gap[] }
 
 /** On a relative's entry page: life events, family, sources, what is open, and their family tree. */
 class RelativeCard extends PhxElement {
@@ -65,6 +65,7 @@ class RelativeCard extends PhxElement {
       <div class="grid">
         ${events.length ? this.list(d.life || d.name, events, ev) : html`<p class="living">${t.nothing}</p>`}
         <div style="display:grid;gap:12px;align-content:start">
+          ${this.list(t.names, d.names ?? [], (it) => t.name_kind[it.label ?? ""] ?? "")}
           ${this.list(t.parents, d.parents, (it) => (it.rel ? t.rel_parent[it.rel] : ""))}
           ${this.list(t.partners, d.partners)}
           ${this.list(t.children, d.children, (it) => (it.rel ? t.rel_child[it.rel] : ""))}

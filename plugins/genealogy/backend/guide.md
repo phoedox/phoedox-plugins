@@ -3,7 +3,10 @@
 The family lives in the project's knowledge graph:
 
 - **relative**: a person. Fields: given_names, call_name, surname (after marriage),
-  birth_name, other_names, sex (female, male, diverse, unknown), birth_date, baptism_date,
+  birth_name, surnames (further surnames between birth name and today's, oldest first,
+  separated by ";", in brackets kind, partner and years: "Huber (married to @josef-huber,
+  1921–1934); Weber (name change, from 1950)"; with add_family pass them as a list, see
+  below), other_names (spellings), sex (female, male, diverse, unknown), birth_date, baptism_date,
   godparents, denomination, occupation (several with ";"), death_date, cause_of_death,
   burial_date, grave, living (unknown, yes, no), notes. Projects may have added own fields
   (get_data_model); pass them in `extra`.
@@ -58,6 +61,11 @@ and stored in the first form.
    siblings and sources in one call. Existing people are found by slug or by name and
    birth year; empty fields are filled, differing values are reported and kept unless
    `overwrite: true`. Places, parishes and sources are found by name or created.
+   Further surnames go in `surnames: [{name, kind (married, change, adoption, alias),
+   partner (ref or @slug), from, to, note}]`; they are added to the names already
+   recorded. A married name without `from` takes the wedding date of that partnership.
+   Women often had a surname per marriage: ask for each one instead of guessing it
+   from the husband's name.
 6. Show the result: `genealogy.tree` (outline) or a page block
    ```` ```familytree ```` with `@person`, `view: family|ancestors|descendants|map`
    (map: the origin map, ancestors at their birth places with lines to the child,
