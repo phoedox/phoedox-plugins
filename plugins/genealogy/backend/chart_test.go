@@ -662,3 +662,49 @@ func TestStepSiblings(t *testing.T) {
 		t.Fatalf("card siblings: %v", got)
 	}
 }
+
+// Many siblings of an inner ancestor with one known parent (a mother's
+// father's mother) once stood between her son and his wife's parents and
+// pushed the wife far away: a long empty partner line (ADR-0117).
+func TestInnerSiblingsOutsideTheWholeSide(t *testing.T) {
+	h := setup(t)
+	pp := func(ref, g, s, sex, b string) map[string]any {
+		return map[string]any{"ref": ref, "given_names": g, "surname": s, "sex": sex, "birth": map[string]any{"date": b}}
+	}
+	par := func(c, p string) map[string]any { return map[string]any{"child": c, "parent": p} }
+	people := []map[string]any{
+		pp("finn", "Finn", "Albers", "male", "2005"), pp("paul", "Paul", "Albers", "male", "1968"), pp("sara", "Sara", "Vogt", "female", "1968"),
+		pp("bernd", "Bernd", "Vogt", "male", "1938"), pp("ute", "Ute", "Lang", "female", "1941"),
+		pp("anna", "Anna", "Vogt", "female", "1910"), pp("jo", "Johann", "Rau", "male", "1870"), pp("ma", "Maria", "Rau", "female", "1880"),
+		pp("uv", "Udo", "Lang", "male", "1912"), pp("um", "Uta", "Lang", "female", "1915"),
+	}
+	parents := []map[string]any{par("finn", "paul"), par("finn", "sara"), par("sara", "bernd"), par("sara", "ute"),
+		par("bernd", "anna"), par("anna", "jo"), par("anna", "ma"), par("ute", "uv"), par("ute", "um")}
+	for i := 0; i < 12; i++ {
+		id := fmt.Sprintf("s%d", i)
+		people = append(people, pp(id, fmt.Sprintf("Kind%d", i), "Rau", "male", fmt.Sprint(1895+i)))
+		parents = append(parents, par(id, "jo"))
+	}
+	call(t, h, "genealogy.add_family", map[string]any{"people": people, "parents": parents,
+		"partners": []map[string]any{{"a": "paul", "b": "sara"}, {"a": "bernd", "b": "ute"}, {"a": "jo", "b": "ma"}, {"a": "uv", "b": "um"}}})
+	ch := call(t, h, "genealogy.chart", map[string]any{"person": "finn-albers-2005", "view": "family", "generations": 5,
+		"open": []string{"@anna-vogt-1910 siblings"}}).(Chart)
+	checkChart(t, "inner sibs", ch)
+	x, y := map[string]float64{}, map[string]float64{}
+	for _, b := range ch.Boxes {
+		x[b.ID], y[b.ID] = b.X, b.Y
+	}
+	if _, ok := x["kind0-rau-1895"]; !ok {
+		t.Fatalf("siblings not shown: %v", x)
+	}
+	bernd, ute := x["bernd-vogt-1938"], x["ute-lang-1941"]
+	if ute-bernd > 2*boxW+partnerGap+2*branchGap {
+		t.Fatalf("Bernd and Ute far apart: %v %v", bernd, ute)
+	}
+	for i := 0; i < 12; i++ {
+		id := fmt.Sprintf("kind%d-rau-%d", i, 1895+i)
+		if x[id] <= x["um-lang-1915"] && x[id] <= x["uta-lang-1915"] {
+			t.Fatalf("%s not outside the mother's side: %v", id, x)
+		}
+	}
+}

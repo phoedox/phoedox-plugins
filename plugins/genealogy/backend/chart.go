@@ -260,8 +260,17 @@ type blk struct {
 	links    []plink
 	min, max map[int]float64
 	// out are siblings of an inner ancestor (a father's mother, a mother's
-	// father) that the caller places on the outer side of the whole branch.
-	out []*Person
+	// father) that go on the outer side of the whole branch. A branch that
+	// is itself the inner one of its child hands them on, so they never
+	// stand between two partners' families (ADR-0117).
+	out []outSib
+}
+
+// outSib is a sibling waiting for its place: row is relative to the block,
+// of is the ancestor they are a sibling of.
+type outSib struct {
+	p, of *Person
+	row   int
 }
 
 // plink is a link between people before ids are known.
@@ -297,7 +306,11 @@ func (b *blk) shift(dx float64, dr int) *blk {
 		n.row += dr
 		o.add(n)
 	}
-	o.links, o.out = b.links, b.out
+	o.links = b.links
+	for _, s := range b.out {
+		s.row += dr
+		o.out = append(o.out, s)
+	}
 	return o
 }
 
@@ -490,7 +503,9 @@ func (l *layouter) anc(p *Person, core *blk, side, outer string, d int) *blk {
 		sb := l.desc(s, 0, 0, "sib", sibSide, p)
 		g = g.merge(sb.shift(-rightOf(sb, g, gapOf(sibGap)), 0))
 	}
-	g.out = deferred
+	for _, s := range deferred {
+		g.out = append(g.out, outSib{p: s, of: p})
+	}
 	row0 := append([]*Person{p}, sibs...)
 	shown := append(append([]*Person{p}, left...), right...)
 	var parents []*Person
@@ -594,26 +609,29 @@ func (l *layouter) anc(p *Person, core *blk, side, outer string, d int) *blk {
 		g = g.merge(Ms.shift(dr, 0))
 		g.links = append(g.links, plink{t: "p", a: f, b: m})
 	}
-	// Siblings of the inner parent go outside the whole branch, the oldest
-	// outermost.
-	for _, pb := range []struct {
-		b   *blk
-		par *Person
-	}{{Fs, f}, {Ms, m}} {
-		if pb.b == nil || len(pb.b.out) == 0 {
-			continue
+	// Siblings of inner ancestors go outside the whole branch, the oldest
+	// outermost. An inner branch (the father's side of a mother) hands them
+	// on: its outer side faces the other parent's family.
+	var outs []outSib
+	for _, pb := range []*blk{Fs, Ms} {
+		if pb != nil {
+			outs = append(outs, pb.out...)
 		}
-		sibs := pb.b.out
-		if outer == "left" {
-			for i := len(sibs) - 1; i >= 0; i-- {
-				sb := l.desc(sibs[i], 0, 0, "sib", "left", pb.par).shift(0, -1)
-				g = g.merge(sb.shift(-rightOf(sb, g, gapOf(sibGap)), 0))
-			}
-		} else {
-			for _, s := range sibs {
-				sb := l.desc(s, 0, 0, "sib", "right", pb.par).shift(0, -1)
-				g = g.merge(sb.shift(rightOf(g, sb, gapOf(sibGap)), 0))
-			}
+	}
+	if outer != "" && side != outer {
+		g.out = append(g.out, outs...)
+		outs = nil
+	}
+	if outer == "left" {
+		for i := len(outs) - 1; i >= 0; i-- {
+			o := outs[i]
+			sb := l.desc(o.p, 0, 0, "sib", "left", o.of).shift(0, o.row)
+			g = g.merge(sb.shift(-rightOf(sb, g, gapOf(sibGap)), 0))
+		}
+	} else {
+		for _, o := range outs {
+			sb := l.desc(o.p, 0, 0, "sib", "right", o.of).shift(0, o.row)
+			g = g.merge(sb.shift(rightOf(g, sb, gapOf(sibGap)), 0))
 		}
 	}
 	for _, x := range extras {
