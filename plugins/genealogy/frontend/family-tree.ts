@@ -147,13 +147,14 @@ export class FamilyTree extends PhxElement {
     .pr .dlg { width: min(1100px, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 20px 60px rgb(0 0 0 / .3); overflow: hidden; font-size: 13.5px; }
     .pr header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--line); }
     .pr h3 { margin: 0; font-size: 15px; }
-    .pr .body { display: grid; grid-template-columns: 280px 1fr; min-height: 0; flex: 1; overflow: auto; }
+    .pr .body { display: grid; grid-template-columns: 300px 1fr; min-height: 0; flex: 1; overflow: auto; }
     .pr form { padding: 12px 16px; display: grid; gap: 12px; align-content: start; border-right: 1px solid var(--line); }
     .pr fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
     .pr legend { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 0; margin-bottom: 6px; }
     .pr label.ck { display: flex; align-items: center; gap: 8px; }
     .pr input[type=text], .pr select { width: 100%; box-sizing: border-box; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg, var(--surface)); color: var(--fg); font: inherit; }
-    .pr .seg { width: fit-content; flex-wrap: wrap; }
+    .pr .seg { display: flex; flex-wrap: wrap; width: 100%; box-sizing: border-box; }
+    .pr .seg button { flex: 1 1 auto; padding: 4px 6px; white-space: nowrap; }
     .pr .view { padding: 16px; display: grid; place-items: center; background: var(--surface2, var(--bg)); min-height: 320px; }
     .pr .page { background: #fff; box-shadow: 0 2px 12px rgb(0 0 0 / .25); width: 100%; box-sizing: border-box; }
     .pr .page > div, .pr .page svg { width: 100%; height: 100%; display: block; }
