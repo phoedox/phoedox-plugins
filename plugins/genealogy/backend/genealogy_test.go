@@ -67,7 +67,16 @@ func (h *fakeHost) Apply(ops *pdk.GraphOps) (pdk.ApplyResult, error) {
 			if from == nil || to == nil {
 				return r, fmt.Errorf("link %s -%s-> %s: unknown entry", o.From, o.Rel, o.To)
 			}
-			h.edges = append(h.edges, pdk.Edge{ID: fmt.Sprint(len(h.edges)), From: from.ID, Rel: o.Rel, To: to.ID, Attrs: o.Attrs})
+			// Like the host: linking again replaces the edge's attributes.
+			found := false
+			for i := range h.edges {
+				if e := &h.edges[i]; e.From == from.ID && e.Rel == o.Rel && e.To == to.ID {
+					e.Attrs, found = o.Attrs, true
+				}
+			}
+			if !found {
+				h.edges = append(h.edges, pdk.Edge{ID: fmt.Sprint(len(h.edges)), From: from.ID, Rel: o.Rel, To: to.ID, Attrs: o.Attrs})
+			}
 			r.Applied++
 		}
 	}

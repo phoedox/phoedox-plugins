@@ -305,11 +305,14 @@ export class FamilyTree extends PhxElement {
       ${b.half ? `<text class="half" x="${W - 10}" y="17" text-anchor="end">½<title>${esc(t.half_sibling)}</title></text>` : ""}${this.relPill(b)}${hs}`;
   }
 
-  /** Marker of an adopted, foster or step child, on the top edge of the box. */
+  /** Marker of an adopted, foster or step child, or of a step or foster sibling, on the top edge of the box. */
   private relPill(b: Box) {
-    if (!b.rel) return "";
-    const t = this.t, label = t.rel_child[b.rel], w = relPillWidth(label);
-    return `<g class="rel"><title>${esc(t.rel_title[b.rel])}</title><rect x="${W - 10 - w}" y="-7" width="${w}" height="14" rx="7" stroke-dasharray="${relDash(b.rel)}"/>
+    const t = this.t, sib = !b.rel && (b.sib === "step" || b.sib === "foster") ? b.sib : null;
+    if (!b.rel && !sib) return "";
+    const sx = b.sex === "male" ? 0 : b.sex === "female" ? 1 : 2;
+    const label = b.rel ? t.rel_child[b.rel] : t.sib_label[sib!][sx], title = b.rel ? t.rel_title[b.rel] : t.sib_label[sib!][sx];
+    const w = relPillWidth(label);
+    return `<g class="rel"><title>${esc(title)}</title><rect x="${W - 10 - w}" y="-7" width="${w}" height="14" rx="7" stroke-dasharray="${relDash(b.rel ?? sib!)}"/>
       <text x="${W - 10 - w / 2}" y="3.5" text-anchor="middle">${esc(label)}</text></g>`;
   }
 
@@ -352,7 +355,7 @@ export class FamilyTree extends PhxElement {
     const links = ch.links;
     // A child not by birth: the stem stays solid (shared with siblings), the drop to them is styled.
     const segs = links.flatMap((l): { l: Link; part: "all" | "stem" | "drop" }[] => (l.t === "c" && l.k && !l.extra ? [{ l, part: "stem" }, { l, part: "drop" }] : [{ l, part: "all" }]));
-    gLinks.innerHTML = segs.map((s) => `<path class="lk ${s.l.t === "p" ? (s.l.end ? "p end" : "p") : s.l.t === "s" ? "s" : s.part === "drop" || s.l.extra ? s.l.k ?? "" : ""}"/>`).join("");
+    gLinks.innerHTML = segs.map((s) => `<path class="lk ${s.l.t === "p" ? (s.l.end ? "p end" : "p") : s.l.t === "s" ? `s ${s.l.k ?? ""}` : s.part === "drop" || s.l.extra ? s.l.k ?? "" : ""}"/>`).join("");
     const paths = [...gLinks.children];
     const step = (t: number) => {
       const e = ease(t), pos = new Map<string, Pt>();
@@ -807,7 +810,7 @@ export class FamilyTree extends PhxElement {
     const c = this.card?.slug === b.slug ? this.card : null;
     const list = (label: string, items: Item[] = [], rel: (k: Rel) => string = (k) => t.rel_child[k]) => (items.length
       ? html`<h4>${label}</h4><ul>${items.map((it) => html`<li>${it.slug
-        ? html`<button @click=${() => this.pick(it.slug!)}>${it.text || it.note} ${it.label === "half" ? html`<small>(${t.half})</small>` : nothing}${it.rel ? html`<small class="rel">(${rel(it.rel)})</small>` : nothing}</button>`
+        ? html`<button @click=${() => this.pick(it.slug!)}>${it.text || it.note} ${it.label === "half" || it.label === "step" || it.label === "foster" ? html`<small>(${t.sib_rel[it.label]})</small>` : nothing}${it.rel ? html`<small class="rel">(${rel(it.rel)})</small>` : nothing}</button>`
         : html`${it.text}`}</li>`)}</ul>`
       : nothing);
     return html`<aside class="panel" aria-label=${b.name}>

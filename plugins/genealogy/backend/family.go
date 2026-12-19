@@ -47,6 +47,11 @@ type Person struct {
 	// Siblings are recorded with sibling_of (parents unknown); Family.Siblings
 	// adds those with a shared parent.
 	Siblings []*Person
+	// SiblingRel is how a recorded sibling is related when not a full
+	// sibling: "half", "step" or "foster" (relation attribute type).
+	SiblingRel map[*Person]string
+	// sibFrom: the sibling_of edge to this sibling starts here.
+	sibFrom map[*Person]bool
 	Places   []PlaceRef
 	Parishes []*Entry
 	Sources  []SourceRef
@@ -128,6 +133,24 @@ func ParentKind(s string) string {
 	return ""
 }
 
+// SiblingKind normalises how siblings are related: "half", "step",
+// "foster" or "" (full or unknown).
+func SiblingKind(s string) string {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "half", "halb", "half-sibling", "half sibling", "halbgeschwister", "halbbruder", "halbschwester":
+		return "half"
+	case "step", "stief", "step-sibling", "step sibling", "stepbrother", "stepsister", "stiefgeschwister", "stiefbruder", "stiefschwester":
+		return "step"
+	case "foster", "pflege", "foster sibling", "pflegegeschwister", "pflegebruder", "pflegeschwester":
+		return "foster"
+	}
+	return ""
+}
+
+// SibRel is how s is p's sibling as recorded on the sibling_of edge
+// ("half", "step", "foster"), "" when not recorded.
+func (p *Person) SibRel(s *Person) string { return p.SiblingRel[s] }
+
 // RelTo is how p is the child of par ("adopted", "foster", "step" or "").
 func (p *Person) RelTo(par *Person) string {
 	return p.ParentRel[par]
@@ -189,6 +212,18 @@ func BuildFamily(g pdk.Subgraph) *Family {
 			if from != nil && to != nil && from != to && !contains(from.Siblings, to) {
 				from.Siblings = append(from.Siblings, to)
 				to.Siblings = append(to.Siblings, from)
+				if from.sibFrom == nil {
+					from.sibFrom = map[*Person]bool{}
+				}
+				from.sibFrom[to] = true
+				if k := SiblingKind(edgeAttr(ed.Attrs, "type")); k != "" {
+					for _, pr := range [][2]*Person{{from, to}, {to, from}} {
+						if pr[0].SiblingRel == nil {
+							pr[0].SiblingRel = map[*Person]string{}
+						}
+						pr[0].SiblingRel[pr[1]] = k
+					}
+				}
 			}
 		case relBorn, relBaptized, relDied, relBuried, relLived:
 			if pl := f.Entries[ed.To]; from != nil && pl != nil {

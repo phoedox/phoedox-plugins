@@ -176,6 +176,8 @@ type Box struct {
 	// Side: left (father's side) or right; siblings' handles sit there.
 	Side string `json:"side,omitempty"`
 	Half bool   `json:"half,omitempty"`
+	// Sib: a recorded step or foster sibling ("step", "foster"; "half" also sets Half).
+	Sib string `json:"sib,omitempty"`
 	// Rel: the person is the adopted, foster or step child of the parents
 	// shown above them.
 	Rel     string   `json:"rel,omitempty"`
@@ -270,6 +272,8 @@ type plink struct {
 	// extra: a child line from a further parent (a step or adoptive parent
 	// beside the two main parents).
 	extra bool
+	// k on a sibling line: "step" or "foster".
+	k string
 }
 
 func newBlk() *blk { return &blk{min: map[int]float64{}, max: map[int]float64{}} }
@@ -628,7 +632,24 @@ func (l *layouter) anc(p *Person, core *blk, side, outer string, d int) *blk {
 			g.links = append(g.links, plink{t: "c", ps: ps, c: k})
 		}
 	}
+	// Siblings without a parent shown (step siblings, siblings recorded
+	// without parents) hang on a line from the person.
+	for _, s := range sibs {
+		if !hasAny(s.Parents, f, m) && !hasAny(s.Parents, extras...) {
+			g.links = append(g.links, plink{t: "s", ids: []*Person{p, s}, k: p.SibRel(s)})
+		}
+	}
 	return g
+}
+
+// hasAny tells whether list holds one of ps (nil ignored).
+func hasAny(list []*Person, ps ...*Person) bool {
+	for _, p := range ps {
+		if p != nil && contains(list, p) {
+			return true
+		}
+	}
+	return false
 }
 
 func (l *layouter) unit(p *Person, side string) *blk {
@@ -686,7 +707,8 @@ func Layout(f *Family, s Spec, pv Privacy, lang string) Chart {
 		}
 		ids[n.p] = bx.ID
 		if n.role == "sib" && n.of != nil {
-			bx.Half = halfSiblings(n.p, n.of)
+			bx.Sib = n.p.SibRel(n.of)
+			bx.Half = bx.Sib == "half" || bx.Sib == "" && halfSiblings(n.p, n.of)
 		}
 		ch.Boxes = append(ch.Boxes, bx)
 		ch.Width = max(ch.Width, x+boxW+margin)
@@ -742,7 +764,11 @@ func Layout(f *Family, s Spec, pv Privacy, lang string) Chart {
 				}
 			}
 			if len(xs) > 1 {
-				ch.Links = append(ch.Links, Link{T: "s", IDs: xs})
+				k := ""
+				if pl.k == "step" || pl.k == "foster" {
+					k = pl.k
+				}
+				ch.Links = append(ch.Links, Link{T: "s", IDs: xs, K: k})
 			}
 		}
 	}
@@ -1184,8 +1210,13 @@ func SVG(ch Chart, lang string) string {
 			}
 		case "s":
 			dash = ";stroke-dasharray:1 3"
+			if l.K != "" { // step or foster siblings
+				dash, op = ";stroke-dasharray:"+RelDash(l.K)+";stroke-linecap:round", ".9"
+			}
 		}
-		if l.K != "" && l.Extra { // a further parent's own line: styled all the way
+		if l.T == "s" {
+			// styled above
+		} else if l.K != "" && l.Extra { // a further parent's own line: styled all the way
 			dash, op = ";stroke-dasharray:"+RelDash(l.K)+";stroke-linecap:round", ".9"
 		} else if l.K != "" {
 			stem, drop := ChildPathParts(d)
@@ -1222,10 +1253,12 @@ func SVG(ch Chart, lang string) string {
 		if x.Half {
 			fmt.Fprintf(&b, `<text x="%s" y="17" text-anchor="end" style="font-size:10px;font-weight:700;fill:var(--muted)">½</text>`, num(boxW-10))
 		}
-		if x.Rel != "" {
-			t := RelLabel(x.Rel, lang)
+		if t, k := RelLabel(x.Rel, lang), x.Rel; t != "" || x.Sib == "step" || x.Sib == "foster" {
+			if t == "" {
+				t, k = SibLabel(x.Sib, x.Sex, lang), x.Sib
+			}
 			pw := RelPillWidth(t)
-			fmt.Fprintf(&b, `<rect x="%s" y="-7" width="%s" height="14" rx="7" style="fill:var(--surface);stroke:var(--muted);stroke-dasharray:%s"/>`, num(boxW-10-pw), num(pw), RelDash(x.Rel))
+			fmt.Fprintf(&b, `<rect x="%s" y="-7" width="%s" height="14" rx="7" style="fill:var(--surface);stroke:var(--muted);stroke-dasharray:%s"/>`, num(boxW-10-pw), num(pw), RelDash(k))
 			fmt.Fprintf(&b, `<text x="%s" y="3.5" text-anchor="middle" style="font-size:9.5px;font-weight:600;fill:var(--muted)">%s</text>`, num(boxW-10-pw/2), esc(t))
 		}
 		for _, hd := range x.Handles {
@@ -1266,6 +1299,31 @@ func RelLabel(k, lang string) string {
 		return map[bool]string{true: "Stiefkind", false: "stepchild"}[de]
 	}
 	return ""
+}
+
+// SibLabel is the marker on the box of a step or foster sibling.
+func SibLabel(k, sex, lang string) string {
+	words := map[string][3]string{ // male, female, unknown
+		"step|de":   {"Stiefbruder", "Stiefschwester", "Stiefgeschwister"},
+		"step|en":   {"stepbrother", "stepsister", "step-sibling"},
+		"foster|de": {"Pflegebruder", "Pflegeschwester", "Pflegegeschwister"},
+		"foster|en": {"foster brother", "foster sister", "foster sibling"},
+	}
+	l := "en"
+	if lang == "de" {
+		l = "de"
+	}
+	w, ok := words[k+"|"+l]
+	if !ok {
+		return ""
+	}
+	switch sex {
+	case "male":
+		return w[0]
+	case "female":
+		return w[1]
+	}
+	return w[2]
 }
 
 // RelPillWidth is the width of the marker for a label.

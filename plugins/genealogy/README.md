@@ -24,7 +24,8 @@ questions, uploaded documents, GEDCOM files and their own research.
   - `source` – church book, civil record, certificate, family book, Ahnenpass, gravestone,
     letter, photo, oral, website, GEDCOM; scans are files attached to the entry.
 - **Relations**: `child_of`, `partner_of` (wedding date, place and parish, divorce),
-  `sibling_of` (only when the parents are unknown), `born_in`, `baptized_in`, `died_in`,
+  `sibling_of` (when the parents are unknown, and for half, step and foster siblings:
+  `type` on the relation, `siblings: [{a, b, type}]` in `add_family`), `born_in`, `baptized_in`, `died_in`,
   `buried_in`, `lived_in` (with the spelling of the record), `parishioner_of`, `parish_in`
   and `documented_by` (which facts, page, certainty).
 - **Block** ```` ```familytree ```` for pages and whiteboards (ADR-0114): the family of a
@@ -54,7 +55,7 @@ questions, uploaded documents, GEDCOM files and their own research.
   a line of their own.
   Published pages, PDFs and readers outside the project get the same layout as a picture.
 - **Entry view** for relatives: life events with places and parish, parents, partners,
-  children, siblings (half siblings marked), sources, what is still open and the
+  children, siblings (half, step and foster siblings marked), sources, what is still open and the
   navigable family tree.
 - **Page type** "Family tree" in New → Page: asks for the person and creates a page with the
   family tree block.

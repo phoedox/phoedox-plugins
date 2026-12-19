@@ -362,8 +362,8 @@ func Card(f *Family, p *Person, now, years int, lg string) CardData {
 		c.Children = append(c.Children, it)
 	}
 	for _, q := range f.Siblings(p) {
-		label := ""
-		if HalfSibling(p, q) {
+		label := p.SibRel(q)
+		if label == "" && HalfSibling(p, q) {
 			label = "half"
 		}
 		c.Siblings = append(c.Siblings, person(q, label))

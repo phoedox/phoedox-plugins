@@ -829,6 +829,16 @@
           },
           "b": {
             "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "",
+              "half",
+              "step",
+              "foster"
+            ],
+            "description": "half, step or foster siblings; empty = full or unknown. For siblings already linked it updates the link."
           }
         },
         "required": [

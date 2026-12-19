@@ -616,3 +616,49 @@ func TestChartDetailsForPrint(t *testing.T) {
 		}
 	}
 }
+
+func TestStepSiblings(t *testing.T) {
+	h := setup(t)
+	pp := func(ref, g, s, sex, b string) map[string]any {
+		return map[string]any{"ref": ref, "given_names": g, "surname": s, "sex": sex, "birth": map[string]any{"date": b}}
+	}
+	call(t, h, "genealogy.add_family", map[string]any{
+		"people": []map[string]any{pp("ella", "Ella", "Kron", "female", "1920"), pp("otto", "Otto", "Kron", "male", "1890"), pp("rosa", "Rosa", "Kron", "female", "1895"),
+			pp("emil", "Emil", "Brack", "male", "1915"), pp("lore", "Lore", "Kron", "female", "1922")},
+		"parents":  []map[string]any{{"child": "ella", "parent": "otto"}, {"child": "ella", "parent": "rosa"}, {"child": "lore", "parent": "otto"}, {"child": "lore", "parent": "rosa"}},
+		"siblings": []map[string]any{{"a": "ella", "b": "emil"}},
+	})
+	// The type comes later: it updates the existing link.
+	call(t, h, "genealogy.add_family", map[string]any{"siblings": []map[string]any{{"a": "emil-brack-1915", "b": "ella-kron-1920", "type": "Stiefbruder"}}})
+	ch := call(t, h, "genealogy.chart", map[string]any{"person": "ella-kron-1920", "view": "family", "open": []string{"@ella-kron-1920 siblings"}}).(Chart)
+	var emil *Box
+	for i := range ch.Boxes {
+		if ch.Boxes[i].ID == "emil-brack-1915" {
+			emil = &ch.Boxes[i]
+		}
+	}
+	if emil == nil || emil.Sib != "step" || emil.Half {
+		t.Fatalf("step sibling box: %+v", emil)
+	}
+	step := false
+	for _, l := range ch.Links {
+		if l.T == "s" && l.K == "step" && len(l.IDs) == 2 {
+			step = true
+		}
+	}
+	if !step {
+		t.Fatalf("no step sibling line: %+v", ch.Links)
+	}
+	if svg := SVG(ch, "de"); !strings.Contains(svg, "Stiefbruder") {
+		t.Fatalf("no marker in the picture")
+	}
+	f, _ := load(h)
+	c := Card(f, f.BySlug["ella-kron-1920"], 2026, 100, "de")
+	got := map[string]string{}
+	for _, s := range c.Siblings {
+		got[s.Slug] = s.Label
+	}
+	if got["emil-brack-1915"] != "step" || got["lore-kron-1922"] != "" {
+		t.Fatalf("card siblings: %v", got)
+	}
+}

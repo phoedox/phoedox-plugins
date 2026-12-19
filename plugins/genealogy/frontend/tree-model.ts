@@ -15,6 +15,8 @@ export interface Box {
   sex?: string; root?: boolean; anonymous?: boolean; role: "focus" | "line" | "sib" | "desc" | "partner"; side?: string; half?: boolean; handles?: Handle[];
   /** Adopted, foster or step child of the parents shown above. */
   rel?: Rel;
+  /** How a sibling is related, as recorded (half also sets half). */
+  sib?: "half" | "step" | "foster";
   /** With details (print): events with full date and place, the occupation. */
   facts?: Fact[];
 }
@@ -22,6 +24,7 @@ export interface Box {
 export interface Fact { k: "birth" | "baptism" | "death" | "burial" | "occupation" | "wedding"; date?: string; place?: string; text?: string }
 export type Rel = "adopted" | "foster" | "step";
 export interface Link {
+  /** k: on a child line how the child is related; on a sibling line "step" or "foster". */
   t: "p" | "c" | "s"; a?: string; b?: string; ps?: string[]; c?: string; ids?: string[]; k?: Rel;
   /** From a further parent beside the two main parents. */
   extra?: boolean;

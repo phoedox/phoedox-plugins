@@ -111,6 +111,8 @@ type PartnerIn struct {
 type PairIn struct {
 	A string `json:"a"`
 	B string `json:"b"`
+	// Type of siblings: half, step or foster (empty: full or unknown).
+	Type string `json:"type"`
 }
 
 type SourceIn struct {
@@ -654,9 +656,26 @@ func PlanAdd(f *Family, in AddInput) *Plan {
 	}
 	for _, r := range in.Siblings {
 		a, b := pl.resolve(r.A), pl.resolve(r.B)
-		if a != "" && b != "" && a != b {
-			pl.link(a, relSibling, b, nil)
+		if a == "" || b == "" || a == b {
+			continue
 		}
+		k := SiblingKind(r.Type)
+		var at map[string]any
+		if k != "" {
+			at = map[string]any{"type": k}
+		}
+		// A type for siblings already linked updates their edge.
+		if pa, pb := pl.f.BySlug[a], pl.f.BySlug[b]; k != "" && pa != nil && pb != nil && contains(pa.Siblings, pb) {
+			if pa.SibRel(pb) != k {
+				from, to := a, b
+				if pb.sibFrom[pa] {
+					from, to = b, a
+				}
+				pl.plan.Links = append(pl.plan.Links, pdk.GraphOp{Op: "link", From: from, Rel: relSibling, To: to, Attrs: at})
+			}
+			continue
+		}
+		pl.link(a, relSibling, b, at)
 	}
 	return plan
 }

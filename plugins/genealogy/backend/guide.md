@@ -20,7 +20,10 @@ The family lives in the project's knowledge graph:
   birth too, they stay the main parents and a step or adoptive parent stands beside them), partner_of (wedding_date, wedding_place,
   wedding_parish, divorce_date, type marriage/partnership on the relation; the tree draws partners
   with a solid line and a divorced couple dashed), sibling_of
-  (only when the parents are unknown), born_in / baptized_in / died_in / buried_in /
+  (only when the parents are unknown, or for step and foster siblings: type half, step or
+  foster on the relation, in add_family `siblings: [{a, b, type: "step"}]`; for siblings
+  already linked the type updates the link; the tree marks them "stepbrother" …, the line is
+  dash-dotted or dotted), born_in / baptized_in / died_in / buried_in /
   lived_in (→ place, `as_written` keeps the spelling of the record), parishioner_of
   (→ parish), parish_in (parish → place), documented_by (→ source with facts, page,
   certainty).

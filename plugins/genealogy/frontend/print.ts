@@ -101,7 +101,7 @@ export function posterSvg(ch: Chart, o: PrintOpts): Poster {
     for (const part of parts) {
       const d = linkPath(l, pos, part, dims);
       if (!d) continue;
-      const dash = l.t === "p" ? (l.end ? "3 3" : "") : l.t === "c" && l.k && (part === "drop" || l.extra) ? relDash(l.k) : "";
+      const dash = l.t === "p" ? (l.end ? "3 3" : "") : l.t === "s" ? (l.k ? relDash(l.k) : "1 3") : l.t === "c" && l.k && (part === "drop" || l.extra) ? relDash(l.k) : "";
       out.push(`<path d="${d}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`);
     }
   }
