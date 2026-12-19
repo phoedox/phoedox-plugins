@@ -36,6 +36,10 @@
     },
     "title": {
       "type": "string"
+    },
+    "details": {
+      "type": "boolean",
+      "description": "genealogy.chart: add full dates, places, occupations (boxes' facts) and weddings (partner links' wed), e.g. for printing"
     }
   },
   "required": [

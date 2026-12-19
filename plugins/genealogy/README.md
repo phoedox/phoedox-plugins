@@ -2,7 +2,7 @@
 
 # Family tree
 
-`com.phoedox.genealogy` · version 0.3.7
+`com.phoedox.genealogy` · version 0.3.8
 
 A family tree in the project's knowledge graph, with help for AI clients to fill it from
 questions, uploaded documents, GEDCOM files and their own research.
@@ -40,6 +40,12 @@ questions, uploaded documents, GEDCOM files and their own research.
   rearranges. A path of the people visited goes back, "Find person …" searches the whole
   tree, a side panel shows a person's family with "Show their tree" and "Open entry", the
   arrow keys walk the family, and "Copy block" copies the current view as block text.
+  The printer button prints the tree as it is open on one sheet, A4 to A0 (a poster on A1):
+  choose dates (none, years, full dates), places, birth names, occupations, weddings, the
+  colour bar and a title; a page preview shows how large the names come out and warns when
+  they get too small. Print, save as PDF for a print shop, or download an SVG.
+  (`genealogy.chart` with `details: true` adds the full dates, places, occupations and
+  weddings.)
   Partners are joined by a solid line, a divorced couple (`divorce_date`) by a dashed one.
   Adopted, foster and step children (parent relation `type`) get a dashed, dotted or
   dash-dotted line to their parents and a marker on their box; GEDCOM import and export

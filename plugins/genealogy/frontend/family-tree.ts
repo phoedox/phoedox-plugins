@@ -1,5 +1,6 @@
 import { css, html, nothing, PhxElement } from "@phoedox/sdk";
 import { fill, tr, type Texts } from "./texts";
+import { defaultOpts, fitSheet, MARGIN, MIN_PT, paperFor, posterSvg, type DateMode, type Orient, type Paper, type PrintOpts } from "./print";
 import {
   boxLines, H, handleBranch, handleLabel, handleRect, linkPath, neighbour, readSpec, relDash, relPillWidth, specText, toggleLists, W,
   type Box, type Chart, type Link, type Rel, type Spec, type Toggles, type View,
@@ -30,6 +31,7 @@ export class FamilyTree extends PhxElement {
   static properties = {
     source: { attribute: false }, svg: { attribute: false }, project: { attribute: false }, compact: { type: Boolean },
     chart: { state: true }, sel: { state: true }, hits: { state: true }, full: { state: true }, card: { state: true },
+    printing: { state: true }, pchart: { state: true },
   };
   static styles = css`
     :host { display: block; --ft-h: clamp(340px, 64vh, 760px); }
@@ -136,6 +138,26 @@ export class FamilyTree extends PhxElement {
       .gens { font-size: 0; } .gens b { font-size: 13px; } .seg button { padding: 4px 8px; }
     }
     @media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
+    .pr { position: fixed; inset: 0; z-index: 1001; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / .45); }
+    .pr .dlg { width: min(1100px, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 20px 60px rgb(0 0 0 / .3); overflow: hidden; font-size: 13.5px; }
+    .pr header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--line); }
+    .pr h3 { margin: 0; font-size: 15px; }
+    .pr .body { display: grid; grid-template-columns: 280px 1fr; min-height: 0; flex: 1; overflow: auto; }
+    .pr form { padding: 12px 16px; display: grid; gap: 12px; align-content: start; border-right: 1px solid var(--line); }
+    .pr fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .pr legend { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 0; margin-bottom: 6px; }
+    .pr label.ck { display: flex; align-items: center; gap: 8px; }
+    .pr input[type=text], .pr select { width: 100%; box-sizing: border-box; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg, var(--surface)); color: var(--fg); font: inherit; }
+    .pr .seg { width: fit-content; flex-wrap: wrap; }
+    .pr .view { padding: 16px; display: grid; place-items: center; background: var(--surface2, var(--bg)); min-height: 320px; }
+    .pr .page { background: #fff; box-shadow: 0 2px 12px rgb(0 0 0 / .25); width: 100%; box-sizing: border-box; }
+    .pr .page > div, .pr .page svg { width: 100%; height: 100%; display: block; }
+    .pr .loading { color: var(--muted); }
+    .pr footer { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; padding: 10px 16px; border-top: 1px solid var(--line); }
+    .pr footer .info { color: var(--muted); flex: 1 1 320px; }
+    .pr footer .info .warn { color: var(--danger, var(--fg)); font-weight: 600; }
+    .pr .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
+    @media (max-width: 760px) { .pr .body { grid-template-columns: 1fr; } .pr form { border-right: 0; border-bottom: 1px solid var(--line); } }
   `;
 
   declare source: string;
@@ -147,6 +169,9 @@ export class FamilyTree extends PhxElement {
   declare hits: Found[] | null;
   declare full: boolean;
   declare card: Card | null;
+  declare printing: boolean;
+  declare pchart: Chart | null;
+  private popts: PrintOpts | null = null;
 
   private view: View = "ancestors";
   private gens = 4;
@@ -182,6 +207,8 @@ export class FamilyTree extends PhxElement {
     this.hits = null;
     this.full = false;
     this.card = null;
+    this.printing = false;
+    this.pchart = null;
   }
 
   private get t(): Texts { return tr(this.sdk); }
@@ -822,6 +849,7 @@ export class FamilyTree extends PhxElement {
           ${(() => { const all = this.allOpen(); return html`<button class="btn" aria-busy=${this.expanding ? "true" : "false"} ?disabled=${this.expanding} @click=${() => this.expandAll()}>
             ${this.icon(all ? "chevrons-down-up" : "chevrons-up-down", 14)} ${all ? t.collapse_all : t.expand_all}</button>`; })()}
           <button class="ib" aria-label=${t.copy} title=${t.copy} @click=${() => this.copyBlock()}>${this.icon("copy")}</button>
+          <button class="ib" aria-label=${t.print} title=${t.print} @click=${() => this.openPrint()}>${this.icon("printer")}</button>
         </div>
       </div>
       <div class="stage" tabindex="-1" @pointerdown=${this.onDown} @pointermove=${this.onMove} @pointerup=${this.onUp} @pointercancel=${this.onUp}
@@ -839,6 +867,135 @@ export class FamilyTree extends PhxElement {
         <p class="hint">${full || this.hasAttribute("fill") ? t.hint_full : t.hint}</p>
         ${this.panel()}
       </div>
+      ${this.printing ? this.printDialog() : nothing}
     </div>`;
+  }
+
+  /* ----------------------------------------------------------------- print */
+
+  /** Opens the print dialog with the tree as it is open, with all details. */
+  private async openPrint() {
+    if (!this.hist.length) return;
+    const t = this.t;
+    this.popts ??= defaultOpts(this.heading || fill(t.print_default, { name: this.cur.name }));
+    this.pchart = null;
+    this.printing = true;
+    const { open, closed } = toggleLists(this.cur.toggles);
+    try {
+      this.pchart = await this.sdk.tool<Chart>("genealogy.chart", { person: this.cur.root, view: this.view, generations: this.gens, open, closed, lang: this.sdk.ui.locale(), details: true });
+    } catch {
+      this.printing = false;
+      this.sdk.ui.toast(t.failed, "error");
+    }
+    await this.updateComplete;
+    this.$<HTMLElement>(".pr .dlg button.x")?.focus();
+  }
+
+  private closePrint() {
+    this.printing = false;
+    this.pchart = null;
+    this.$<HTMLElement>(".tools button[aria-label='" + this.t.print + "']")?.focus();
+  }
+
+  private setOpt<K extends keyof PrintOpts>(k: K, v: PrintOpts[K]) {
+    this.popts = { ...this.popts!, [k]: v };
+    this.requestUpdate();
+  }
+
+  private printDialog() {
+    const t = this.t, o = this.popts!;
+    const poster = this.pchart ? posterSvg(this.pchart, o) : null;
+    const sheet = poster ? fitSheet(poster.w, poster.h, o) : null;
+    const paperName = (p: Paper) => p.toUpperCase();
+    const seg = <V extends string>(k: keyof PrintOpts, vals: [V, string][]) => html`<span class="seg" role="group">${vals.map(([v, label]) =>
+      html`<button type="button" aria-pressed=${o[k] === v} @click=${() => this.setOpt(k, v as never)}>${label}</button>`)}</span>`;
+    const ck = (k: "places" | "born" | "occupation" | "wedding" | "colors", label: string) =>
+      html`<label class="ck"><input type="checkbox" .checked=${o[k]} @change=${(e: Event) => this.setOpt(k, (e.target as HTMLInputElement).checked)}> ${label}</label>`;
+    let info = html``;
+    if (poster && sheet) {
+      const pt = sheet.namePt;
+      const better = pt < MIN_PT ? paperFor(poster.w, poster.h) : null;
+      info = html`${fill(t.people, { n: poster.people })} · ${fill(t.print_size, { paper: paperName(o.paper), orient: sheet.landscape ? t.landscape : t.portrait, pt: pt >= 10 ? Math.round(pt) : pt.toFixed(1) })}
+        ${pt < MIN_PT ? html`<br><span class="warn">${better ? fill(t.print_small, { paper: paperName(better) }) : t.print_tiny}</span>` : nothing}
+        <br>${fill(t.print_hint, { paper: paperName(o.paper) })}`;
+    }
+    return html`<div class="pr" @keydown=${(e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); this.closePrint(); } }}
+        @pointerdown=${(e: Event) => { if (e.target === e.currentTarget) this.closePrint(); }}>
+      <div class="dlg" role="dialog" aria-modal="true" aria-label=${t.print_head}>
+        <header><h3>${t.print_head}</h3><button class="ib x" aria-label=${t.close} title=${t.close} @click=${() => this.closePrint()}>${this.icon("x")}</button></header>
+        <div class="body">
+          <form @submit=${(e: Event) => e.preventDefault()}>
+            <fieldset><legend>${t.paper}</legend>
+              <select aria-label=${t.paper} @change=${(e: Event) => this.setOpt("paper", (e.target as HTMLSelectElement).value as Paper)}>
+                ${(["a4", "a3", "a2", "a1", "a0"] as Paper[]).map((p) => html`<option value=${p} ?selected=${o.paper === p}>${paperName(p)}</option>`)}
+              </select>
+            </fieldset>
+            <fieldset><legend>${t.orientation}</legend>${seg<Orient>("orient", [["auto", t.auto], ["landscape", t.landscape], ["portrait", t.portrait]])}</fieldset>
+            <fieldset><legend>${t.heading}</legend>
+              <input type="text" aria-label=${t.heading} .value=${o.title} @input=${(e: Event) => this.setOpt("title", (e.target as HTMLInputElement).value)}>
+            </fieldset>
+            <fieldset><legend>${t.dates}</legend>${seg<DateMode>("dates", [["none", t.dates_none], ["years", t.dates_years], ["full", t.dates_full]])}</fieldset>
+            <fieldset><legend>${t.content}</legend>
+              ${ck("places", t.places)}${ck("born", t.birth_names)}${ck("occupation", t.occupations)}${ck("wedding", t.weddings)}${ck("colors", t.colors)}
+            </fieldset>
+          </form>
+          <div class="view">
+            ${poster && sheet ? html`<div class="page" style="aspect-ratio: ${sheet.wmm} / ${sheet.hmm}; max-width: calc(min(70vh, 640px) * ${sheet.wmm / sheet.hmm}); padding: ${(MARGIN / sheet.wmm) * 100}%">
+                <div .innerHTML=${poster.svg}></div></div>`
+              : html`<p class="loading" role="status">${t.loading}</p>`}
+          </div>
+        </div>
+        <footer>
+          <span class="info" aria-live="polite">${info}</span>
+          <span class="tools">
+            <button class="btn" ?disabled=${!poster} @click=${() => this.downloadSvg()}>${this.icon("download", 14)} ${t.download_svg}</button>
+            <button class="btn primary" ?disabled=${!poster} @click=${() => this.printPoster()}>${this.icon("printer", 14)} ${t.print_go}</button>
+          </span>
+        </footer>
+      </div>
+    </div>`;
+  }
+
+  /** The poster SVG with its size on paper in millimetres. */
+  private sizedPoster() {
+    const o = this.popts!, p = posterSvg(this.pchart!, o), sh = fitSheet(p.w, p.h, o);
+    const w = sh.wmm - 2 * MARGIN, h = sh.hmm - 2 * MARGIN;
+    return { sheet: sh, svg: p.svg.replace("<svg ", `<svg width="${w}mm" height="${h}mm" preserveAspectRatio="xMidYMid meet" `) };
+  }
+
+  /** Prints with the browser's print dialog: only the poster, on one sheet of the chosen size. */
+  private printPoster() {
+    const { sheet, svg } = this.sizedPoster(), id = "phx-familytree-print";
+    document.getElementById(id)?.remove();
+    document.getElementById(`${id}-style`)?.remove();
+    const style = document.createElement("style");
+    style.id = `${id}-style`;
+    style.textContent = `@page { size: ${sheet.wmm}mm ${sheet.hmm}mm; margin: ${MARGIN}mm; }
+@media screen { #${id} { display: none; } }
+@media print {
+  html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  body > *:not(#${id}) { display: none !important; }
+  #${id} { display: block; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  #${id} svg { display: block; }
+}`;
+    const box = document.createElement("div");
+    box.id = id;
+    box.innerHTML = svg;
+    document.head.append(style);
+    document.body.append(box);
+    const cleanup = () => { style.remove(); box.remove(); window.removeEventListener("afterprint", cleanup); };
+    window.addEventListener("afterprint", cleanup);
+    window.print();
+  }
+
+  private downloadSvg() {
+    const { svg } = this.sizedPoster();
+    const name = (this.popts!.title || this.t.tree).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "family-tree";
+    const url = URL.createObjectURL(new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n${svg}`], { type: "image/svg+xml" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${name}.svg`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }

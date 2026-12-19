@@ -580,3 +580,39 @@ func TestFarApartParentsForkToChild(t *testing.T) {
 		t.Fatalf("couple side by side: %s", got)
 	}
 }
+
+func TestChartDetailsForPrint(t *testing.T) {
+	h := setup(t)
+	call(t, h, "genealogy.add_family", map[string]any{
+		"people": []map[string]any{
+			{"ref": "kai", "given_names": "Kai", "surname": "Ostrow", "sex": "male", "occupation": "Baker", "birth": map[string]any{"date": "1901-03-12", "place": map[string]any{"name": "Lindenau"}}, "death": map[string]any{"date": "1970"}},
+			{"ref": "mia", "given_names": "Mia", "surname": "Ostrow", "sex": "female", "birth": map[string]any{"date": "1905"}},
+		},
+		"partners": []map[string]any{{"a": "kai", "b": "mia", "wedding_date": "1925-06-01"}},
+	})
+	ch := call(t, h, "genealogy.chart", map[string]any{"person": "kai-ostrow-1901", "view": "family", "details": true}).(Chart)
+	var kai *Box
+	for i := range ch.Boxes {
+		if ch.Boxes[i].ID == "kai-ostrow-1901" {
+			kai = &ch.Boxes[i]
+		}
+	}
+	if kai == nil || len(kai.Facts) != 3 || kai.Facts[0].K != "birth" || kai.Facts[0].Place != "Lindenau" || kai.Facts[0].Date == "" || kai.Facts[1].K != "death" || kai.Facts[2].Text != "Baker" {
+		t.Fatalf("facts: %+v", kai)
+	}
+	wed := false
+	for _, l := range ch.Links {
+		if l.T == "p" && l.Wed != nil && l.Wed.Date != "" {
+			wed = true
+		}
+	}
+	if !wed {
+		t.Fatalf("no wedding on the partner line: %+v", ch.Links)
+	}
+	plain := call(t, h, "genealogy.chart", map[string]any{"person": "kai-ostrow-1901", "view": "family"}).(Chart)
+	for _, b := range plain.Boxes {
+		if len(b.Facts) > 0 {
+			t.Fatalf("facts without details: %+v", b)
+		}
+	}
+}

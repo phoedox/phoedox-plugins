@@ -15,7 +15,11 @@ export interface Box {
   sex?: string; root?: boolean; anonymous?: boolean; role: "focus" | "line" | "sib" | "desc" | "partner"; side?: string; half?: boolean; handles?: Handle[];
   /** Adopted, foster or step child of the parents shown above. */
   rel?: Rel;
+  /** With details (print): events with full date and place, the occupation. */
+  facts?: Fact[];
 }
+/** A printed detail; on a partner link the wedding. */
+export interface Fact { k: "birth" | "baptism" | "death" | "burial" | "occupation" | "wedding"; date?: string; place?: string; text?: string }
 export type Rel = "adopted" | "foster" | "step";
 export interface Link {
   t: "p" | "c" | "s"; a?: string; b?: string; ps?: string[]; c?: string; ids?: string[]; k?: Rel;
@@ -23,6 +27,8 @@ export interface Link {
   extra?: boolean;
   /** On a partner link: the couple divorced (dashed). */
   end?: boolean;
+  /** With details (print): the wedding of the couple. */
+  wed?: Fact;
 }
 
 /** Line pattern of a child not by birth: adopted dashed, foster dotted, step dash-dot (as the server picture). */
@@ -134,7 +140,12 @@ type Pt = { x: number; y: number };
 /** The SVG path of a link (the same as LinkPath in the backend). */
 /** The path of a link; a child link splits into the stem from the parents
  * and the drop to the child (styled for adopted, foster and step children). */
-export function linkPath(l: Link, pos: Map<string, Pt>, part: "all" | "stem" | "drop" = "all"): string {
+/** Box and row sizes a link path is drawn for (the print poster has larger boxes). */
+export interface Dims { W: number; H: number; RH: number; PG: number }
+const DIMS: Dims = { W, H, RH, PG };
+
+export function linkPath(l: Link, pos: Map<string, Pt>, part: "all" | "stem" | "drop" = "all", dims: Dims = DIMS): string {
+  const { W, H, RH, PG } = dims;
   if (l.t === "p") {
     const a = pos.get(l.a!), b = pos.get(l.b!);
     if (!a || !b) return "";

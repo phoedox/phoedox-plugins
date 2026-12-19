@@ -19,6 +19,8 @@ type Spec struct {
 	Title       string
 	// Toggles open or close single branches: slug → what → open.
 	Toggles map[string]map[string]bool
+	// Details adds full dates, places, occupations and weddings for print.
+	Details bool
 }
 
 // Problem is a finding in a block's source.
@@ -178,6 +180,17 @@ type Box struct {
 	// shown above them.
 	Rel     string   `json:"rel,omitempty"`
 	Handles []Handle `json:"handles,omitempty"`
+	// Facts: with details, the events and the occupation for print.
+	Facts []Fact `json:"facts,omitempty"`
+}
+
+// Fact is a printed detail: birth, baptism, death or burial with its full
+// date and place, or the occupation (text); on a partner line the wedding.
+type Fact struct {
+	K     string `json:"k"`
+	Date  string `json:"date,omitempty"`
+	Place string `json:"place,omitempty"`
+	Text  string `json:"text,omitempty"`
 }
 
 // Link connects boxes by id: a partner line (t "p", a and b), a child line
@@ -197,6 +210,8 @@ type Link struct {
 	Extra bool `json:"extra,omitempty"`
 	// End on a partner link: the couple divorced (drawn dashed; otherwise solid).
 	End bool `json:"end,omitempty"`
+	// Wed: with details, the wedding of a couple.
+	Wed *Fact `json:"wed,omitempty"`
 }
 
 // Chart is a laid-out family tree.
@@ -658,6 +673,9 @@ func Layout(f *Family, s Spec, pv Privacy, lang string) Chart {
 		x := n.x - minX + margin
 		y := float64(n.row-minRow)*rowH + margin
 		bx := box(n.p, pv, lang)
+		if s.Details && !bx.Anonymous {
+			bx.Facts = facts(n.p, lang)
+		}
 		bx.X, bx.Y, bx.W, bx.H = x, y, boxW, boxH
 		bx.Role, bx.Side, bx.Root = n.role, n.side, n.p == root
 		if bx.Anonymous {
@@ -687,7 +705,11 @@ func Layout(f *Family, s Spec, pv Privacy, lang string) Chart {
 		case "p":
 			if ids[pl.a] != "" && ids[pl.b] != "" {
 				end := !pv.Anonymous(pl.a) && !pv.Anonymous(pl.b) && divorced(pl.a, pl.b)
-				ch.Links = append(ch.Links, Link{T: "p", A: ids[pl.a], B: ids[pl.b], End: end})
+				lk := Link{T: "p", A: ids[pl.a], B: ids[pl.b], End: end}
+				if s.Details && !pv.Anonymous(pl.a) && !pv.Anonymous(pl.b) {
+					lk.Wed = wedding(pl.a, pl.b, lang)
+				}
+				ch.Links = append(ch.Links, lk)
 			}
 		case "c":
 			var ps []string
@@ -839,6 +861,47 @@ func box(p *Person, pv Privacy, lang string) Box {
 		b.Place = pl.Place.Name
 	}
 	return b
+}
+
+// facts are a person's printed details: birth (else baptism), death (else
+// burial) with full date and place, and the occupation.
+func facts(p *Person, lang string) []Fact {
+	var out []Fact
+	ev := func(k string, d Date, rel string) bool {
+		f := Fact{K: k, Date: d.Format(lang)}
+		if pl := p.PlaceOf(rel); pl != nil {
+			f.Place = pl.Place.Name
+		}
+		if f.Date == "" && f.Place == "" {
+			return false
+		}
+		out = append(out, f)
+		return true
+	}
+	if !ev("birth", p.Birth, relBorn) {
+		ev("baptism", p.Baptism, relBaptized)
+	}
+	if !ev("death", p.Death, relDied) {
+		ev("burial", p.Burial, relBuried)
+	}
+	if o := attr(p.Entity, "occupation"); o != "" {
+		out = append(out, Fact{K: "occupation", Text: o})
+	}
+	return out
+}
+
+// wedding of a couple with date and place, nil if nothing is recorded.
+func wedding(a, b *Person, lang string) *Fact {
+	for _, pa := range a.Partners {
+		if pa.With != b {
+			continue
+		}
+		f := Fact{K: "wedding", Date: ParseDate(edgeAttr(pa.Attrs, "wedding_date")).Format(lang), Place: edgeAttr(pa.Attrs, "wedding_place")}
+		if f.Date != "" || f.Place != "" {
+			return &f
+		}
+	}
+	return nil
 }
 
 // halfSiblings: both have known parents and they differ.

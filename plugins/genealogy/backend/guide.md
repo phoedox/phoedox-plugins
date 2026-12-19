@@ -59,7 +59,9 @@ and stored in the first form.
    ```` ```familytree ```` with `@person`, `view: family|ancestors|descendants`,
    `generations: 4` and, to show side branches, `open: @person siblings` (also
    `parents`, `children`; `closed:` hides them). `genealogy.find` finds people by name,
-   birth name, year or place.
+   birth name, year or place. People print the block with its printer button as a
+   poster (A4 to A0) and choose the details: dates, places, birth names, occupations,
+   weddings; open the branches that belong on the poster first.
 
 ## Care
 

@@ -110,6 +110,7 @@ func RunTool(h Host, tc pdk.ToolCall) (any, error) {
 			Closed      []string `json:"closed"`
 			Lang        string   `json:"lang"`
 			Title       string   `json:"title"`
+			Details     bool     `json:"details"`
 		}](tc.Args)
 		if err != nil {
 			return nil, err
@@ -118,7 +119,7 @@ func RunTool(h Host, tc pdk.ToolCall) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		s := Spec{Root: strings.TrimPrefix(in.Person, "@"), View: "ancestors", Generations: in.Generations, Title: in.Title, Toggles: map[string]map[string]bool{}}
+		s := Spec{Root: strings.TrimPrefix(in.Person, "@"), View: "ancestors", Generations: in.Generations, Title: in.Title, Toggles: map[string]map[string]bool{}, Details: in.Details}
 		if v, ok := ParseView(in.View); ok {
 			s.View = v
 		}
