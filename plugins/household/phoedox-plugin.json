@@ -6,7 +6,7 @@
   "screenshots": [
     { "file": "screenshots/household.webp", "caption": "Inventory value, warranties and the yearly power cost of the household's appliances" }
   ],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "hostApi": "1",
   "description": "A Household tab for each project: inventory value, warranties and the yearly power use and cost of the entries with price, purchase date, warranty or power fields; the electricity price is a project setting. Temporary read-only links to pages for tradespeople, a printable emergency and handover folder from chosen pages and a printable guest Wi-Fi card with a QR code. Reminds the person responsible for an entry (else the project owners) 30 days before its warranty ends. AI clients read the overview with household.overview.",
   "engines": { "phoedox": ">=0.1.0 <2.0.0" },

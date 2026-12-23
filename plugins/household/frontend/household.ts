@@ -61,7 +61,7 @@ const styles = css`
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .row select, .row input { width: auto; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
-  .tile { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; background: var(--surface); }
+  .tile { border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.5); padding: 10px 14px; background: var(--surface); }
   .tile b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
   .price { margin-top: 10px; }
   .table { overflow-x: auto; }
@@ -71,7 +71,7 @@ const styles = css`
   td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
   .warn { color: var(--bad); font-weight: 600; }
   .soon { color: var(--warn, var(--accent)); font-weight: 600; }
-  .pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface); }
+  .pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.25); padding: 8px 10px; background: var(--surface); }
   .pick label { flex-direction: row; gap: 6px; align-items: center; font-size: 14px; color: var(--fg); }
   .links { font-size: 13.5px; display: grid; gap: 4px; margin-top: 8px; overflow-wrap: anywhere; }
   form.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; align-items: end; }
