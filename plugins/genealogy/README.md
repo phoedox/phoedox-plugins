@@ -48,7 +48,11 @@ questions, uploaded documents, GEDCOM files and their own research.
   The printer button prints the tree as it is open on one sheet, A4 to A0 (a poster on A1):
   choose dates (none, years, full dates), places, birth names, occupations, weddings, the
   colour bar and a title; a page preview shows how large the names come out and warns when
-  they get too small. Print, save as PDF for a print shop, or download an SVG.
+  they get too small. For wide trees the reader chooses how the generations run – down the
+  sheet as on screen, or from left to right (people one below the other, which roughly
+  doubles the size of the names) – and whether to print one poster or two, one per parent's
+  side (the person, their siblings and children are on both). Print, save as PDF for a print
+  shop, or download an SVG (one file per poster).
   (`genealogy.chart` with `details: true` adds the full dates, places, occupations and
   weddings.)
   The view **Map** (`view: map`) is the origin map: every ancestor stands at their birth place

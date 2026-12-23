@@ -77,7 +77,9 @@ and stored in the first form.
    `parents`, `children`; `closed:` hides them). `genealogy.find` finds people by name,
    birth name, year or place. People print the block with its printer button as a
    poster (A4 to A0) and choose the details: dates, places, birth names, occupations,
-   weddings; open the branches that belong on the poster first.
+   weddings; open the branches that belong on the poster first. When a tree is too wide
+   for readable names, tell them they can let the generations run from left to right or
+   print the father's and the mother's side as two posters (both in the print dialog).
 
 ## Care
 

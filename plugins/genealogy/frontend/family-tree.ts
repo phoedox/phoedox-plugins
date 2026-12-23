@@ -2,7 +2,7 @@ import { css, html, nothing, PhxElement } from "@phoedox/sdk";
 import { fill, tr, type Texts } from "./texts";
 import type { FamilyMap } from "./family-map";
 import { mapSvg, TILES, type MapData } from "./origin-map";
-import { defaultOpts, fitSheet, MARGIN, MIN_PT, PAPERS, paperFor, posterSvg, type DateMode, type Orient, type Paper, type PrintOpts } from "./print";
+import { defaultOpts, fitSheet, MARGIN, MIN_PT, PAPERS, paperFor, posterSvg, type DateMode, type Orient, type Paper, type PrintOpts, splitSides, sideParents, type Flow, type Split } from "./print";
 import {
   boxLines, expandable, H, handleBranch, handleLabel, handleRect, linkPath, neighbour, readSpec, relDash, relPillWidth, specText, toggleLists, W,
   type Box, type Chart, type Link, type Rel, type Spec, type Toggles, type View,
@@ -156,6 +156,8 @@ export class FamilyTree extends PhxElement {
     .pr .seg { display: flex; flex-wrap: wrap; width: 100%; box-sizing: border-box; }
     .pr .seg button { flex: 1 1 auto; padding: 4px 6px; white-space: nowrap; }
     .pr .view { padding: 16px; display: grid; place-items: center; background: var(--surface2, var(--bg)); min-height: 320px; }
+    .pr .view.two { display: flex; gap: 16px; justify-content: center; align-items: center; }
+    .pr .view.two .page { flex: 1 1 0; }
     .pr .page { background: #fff; box-shadow: 0 2px 12px rgb(0 0 0 / .25); width: 100%; box-sizing: border-box; }
     .pr .page > div, .pr .page svg { width: 100%; height: 100%; display: block; }
     .pr .loading { color: var(--muted); }
@@ -929,24 +931,28 @@ export class FamilyTree extends PhxElement {
 
   private printDialog() {
     const t = this.t, o = this.popts!;
-    const poster = this.poster();
-    const sheet = poster ? fitSheet(poster.w, poster.h, o) : null;
+    const posters = this.posters();
+    const sheets = posters.map((p) => fitSheet(p.w, p.h, o));
     const paperName = (p: Paper) => p.toUpperCase();
     const seg = <V extends string>(k: keyof PrintOpts, vals: [V, string][]) => html`<span class="seg" role="group">${vals.map(([v, label]) =>
       html`<button type="button" aria-pressed=${o[k] === v} @click=${() => this.setOpt(k, v as never)}>${label}</button>`)}</span>`;
     const ck = (k: "places" | "born" | "occupation" | "wedding" | "colors", label: string) =>
       html`<label class="ck"><input type="checkbox" .checked=${o[k]} @change=${(e: Event) => this.setOpt(k, (e.target as HTMLInputElement).checked)}> ${label}</label>`;
+    const canSplit = !!this.pchart && !!sideParents(this.pchart);
     let info = html``;
-    if (poster && sheet && this.pmap) {
+    if (posters.length && this.pmap) {
+      const sheet = sheets[0];
       info = html`${fill(t.map_people, { n: this.pmap.people.length, k: this.pmap.places.length })} · ${paperName(o.paper)} ${sheet.landscape ? t.landscape : t.portrait}
         <br>${fill(t.print_map_hint, { paper: paperName(o.paper) })}
         ${o.bg && o.bg !== "simple" ? html`<br>${fill(t.tiles_consent, { host: TILES[o.bg].host })}` : nothing}`;
-    } else if (poster && sheet) {
-      const pt = sheet.namePt;
-      const better = pt < MIN_PT ? paperFor(poster.w, poster.h) : null;
-      info = html`${fill(t.people, { n: poster.people ?? 0 })} · ${fill(t.print_size, { paper: paperName(o.paper), orient: sheet.landscape ? t.landscape : t.portrait, pt: pt >= 10 ? Math.round(pt) : pt.toFixed(1) })}
-        ${pt < MIN_PT ? html`<br><span class="warn">${better ? fill(t.print_small, { paper: paperName(better) }) : t.print_tiny}</span>` : nothing}
-        <br>${fill(t.print_hint, { paper: paperName(o.paper) })}`;
+    } else if (posters.length) {
+      const i = sheets.reduce((a, s, j) => (s.namePt < sheets[a].namePt ? j : a), 0);
+      const pt = sheets[i].namePt, small = posters[i];
+      const better = pt < MIN_PT ? paperFor(small.w, small.h) : null;
+      const size = (j: number) => fill(t.print_size, { paper: paperName(o.paper), orient: sheets[j].landscape ? t.landscape : t.portrait, pt: sheets[j].namePt >= 10 ? Math.round(sheets[j].namePt) : sheets[j].namePt.toFixed(1) });
+      info = html`${posters.map((p, j) => html`${j ? html`<br>` : nothing}${p.label ? `${p.label}: ` : ""}${fill(t.people, { n: p.people ?? 0 })} · ${size(j)}`)}
+        ${pt < MIN_PT ? html`<br><span class="warn">${better ? fill(t.print_small, { paper: paperName(better) }) : o.flow === "down" ? t.print_tiny_turn : t.print_tiny}</span>` : nothing}
+        <br>${fill(posters.length > 1 ? t.print_hint_two : t.print_hint, { paper: paperName(o.paper) })}`;
     }
     return html`<div class="pr" @keydown=${(e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); this.closePrint(); } }}
         @pointerdown=${(e: Event) => { if (e.target === e.currentTarget) this.closePrint(); }}>
@@ -960,6 +966,8 @@ export class FamilyTree extends PhxElement {
               </select>
             </fieldset>
             <fieldset><legend>${t.orientation}</legend>${seg<Orient>("orient", [["auto", t.auto], ["landscape", t.landscape], ["portrait", t.portrait]])}</fieldset>
+            ${o.map ? nothing : html`<fieldset><legend>${t.flow}</legend>${seg<Flow>("flow", [["down", t.flow_down], ["right", t.flow_right]])}</fieldset>
+            ${canSplit ? html`<fieldset><legend>${t.split}</legend>${seg<Split>("split", [["one", t.split_one], ["sides", t.split_sides]])}</fieldset>` : nothing}`}
             <fieldset><legend>${t.heading}</legend>
               <input type="text" aria-label=${t.heading} .value=${o.title} @input=${(e: Event) => this.setOpt("title", (e.target as HTMLInputElement).value)}>
             </fieldset>
@@ -969,58 +977,75 @@ export class FamilyTree extends PhxElement {
               ${ck("places", t.places)}${ck("born", t.birth_names)}${ck("occupation", t.occupations)}${ck("wedding", t.weddings)}${ck("colors", t.colors)}
             </fieldset>`}
           </form>
-          <div class="view">
-            ${poster && sheet ? html`<div class="page" style="aspect-ratio: ${sheet.wmm} / ${sheet.hmm}; max-width: calc(min(70vh, 640px) * ${sheet.wmm / sheet.hmm}); padding: ${(MARGIN / sheet.wmm) * 100}%">
-                <div .innerHTML=${poster.svg}></div></div>`
-              : html`<p class="loading" role="status">${t.loading}</p>`}
+          <div class="view ${posters.length > 1 ? "two" : ""}">
+            ${posters.length ? posters.map((p, j) => {
+              const sheet = sheets[j];
+              return html`<div class="page" style="aspect-ratio: ${sheet.wmm} / ${sheet.hmm}; max-width: calc(min(70vh, 640px) * ${sheet.wmm / sheet.hmm} / ${posters.length}); padding: ${(MARGIN / sheet.wmm) * 100}%"
+                aria-label=${p.label ?? nothing}><div .innerHTML=${p.svg}></div></div>`;
+            }) : html`<p class="loading" role="status">${t.loading}</p>`}
           </div>
         </div>
         <footer>
           <span class="info" aria-live="polite">${info}</span>
           <span class="tools">
-            <button class="btn" ?disabled=${!poster} @click=${() => this.downloadSvg()}>${this.icon("download", 14)} ${t.download_svg}</button>
-            <button class="btn primary" ?disabled=${!poster} @click=${() => this.printPoster()}>${this.icon("printer", 14)} ${t.print_go}</button>
+            <button class="btn" ?disabled=${!posters.length} @click=${() => this.downloadSvg()}>${this.icon("download", 14)} ${t.download_svg}</button>
+            <button class="btn primary" ?disabled=${!posters.length} @click=${() => this.printPoster()}>${this.icon("printer", 14)} ${t.print_go}</button>
           </span>
         </footer>
       </div>
     </div>`;
   }
 
-  /** What goes on the sheet: the tree as a poster or the origin map in print colours. */
-  private poster(): { svg: string; w: number; h: number; people?: number } | null {
+  /** What goes on the sheets: the tree as one poster or one per parent's side, or the origin map in print colours. */
+  private posters(): { svg: string; w: number; h: number; people?: number; label?: string }[] {
     const o = this.popts!, t = this.t, d = this.pmap;
     // The map takes the shape of the sheet (A sizes: √2), the title adds a bit.
     // Tiles at about 120 dpi of the sheet's long side: sharp enough on paper, few requests.
     const [, long] = PAPERS[o.paper];
-    if (d) return mapSvg(d, { paper: true, title: o.title, width: 1400, aspect: o.orient === "portrait" ? 0.66 : 1.5, bg: o.bg ?? "simple", tilePx: Math.round(((long - 2 * MARGIN) / 25.4) * 120), texts: { you: d.name, line: (l) => fill(t.map_line, { name: l }) } });
-    return this.pchart ? posterSvg(this.pchart, o) : null;
+    if (d) return [mapSvg(d, { paper: true, title: o.title, width: 1400, aspect: o.orient === "portrait" ? 0.66 : 1.5, bg: o.bg ?? "simple", tilePx: Math.round(((long - 2 * MARGIN) / 25.4) * 120), texts: { you: d.name, line: (l) => fill(t.map_line, { name: l }) } })];
+    if (!this.pchart) return [];
+    const sides = o.split === "sides" ? splitSides(this.pchart) : null, ps = sideParents(this.pchart);
+    if (!sides || !ps) return [posterSvg(this.pchart, o)];
+    return sides.map((ch, i) => {
+      const label = fill(t.side_of, { name: ps[i].name });
+      return { ...posterSvg(ch, { ...o, title: o.title ? `${o.title} – ${label}` : label }), label };
+    });
   }
 
-  /** The poster SVG with its size on paper in millimetres. */
-  private sizedPoster() {
-    const o = this.popts!, p = this.poster()!, sh = fitSheet(p.w, p.h, o);
+  /** A poster's SVG with its size on paper in millimetres. */
+  private sizedPoster(p: { svg: string; w: number; h: number }) {
+    const sh = fitSheet(p.w, p.h, this.popts!);
     const w = sh.wmm - 2 * MARGIN, h = sh.hmm - 2 * MARGIN;
     return { sheet: sh, svg: p.svg.replace("<svg ", `<svg width="${w}mm" height="${h}mm" preserveAspectRatio="xMidYMid meet" `) };
   }
 
-  /** Prints with the browser's print dialog: only the poster, on one sheet of the chosen size. */
+  /** Prints with the browser's print dialog: only the posters, each on a sheet of the chosen size. */
   private async printPoster() {
-    const { sheet, svg } = this.sizedPoster(), id = "phx-familytree-print";
+    const sized = this.posters().map((p) => this.sizedPoster(p)), id = "phx-familytree-print";
     document.getElementById(id)?.remove();
     document.getElementById(`${id}-style`)?.remove();
     const style = document.createElement("style");
     style.id = `${id}-style`;
-    style.textContent = `@page { size: ${sheet.wmm}mm ${sheet.hmm}mm; margin: ${MARGIN}mm; }
+    // A named page per poster, so each keeps its own size and orientation.
+    style.textContent = `${sized.map((s, i) => `@page phx-poster-${i} { size: ${s.sheet.wmm}mm ${s.sheet.hmm}mm; margin: ${MARGIN}mm; }`).join("\n")}
+@page { size: ${sized[0].sheet.wmm}mm ${sized[0].sheet.hmm}mm; margin: ${MARGIN}mm; }
 @media screen { #${id} { display: none; } }
 @media print {
   html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
   body > *:not(#${id}) { display: none !important; }
   #${id} { display: block; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  #${id} > div { break-after: page; }
+  #${id} > div:last-child { break-after: auto; }
   #${id} svg { display: block; }
 }`;
     const box = document.createElement("div");
     box.id = id;
-    box.innerHTML = svg;
+    sized.forEach((s, i) => {
+      const page = document.createElement("div");
+      page.style.setProperty("page", `phx-poster-${i}`);
+      page.innerHTML = s.svg;
+      box.append(page);
+    });
     document.head.append(style);
     document.body.append(box);
     const cleanup = () => { style.remove(); box.remove(); window.removeEventListener("afterprint", cleanup); };
@@ -1035,21 +1060,27 @@ export class FamilyTree extends PhxElement {
   }
 
   private async downloadSvg() {
-    let { svg } = this.sizedPoster();
-    // Tiles go into the file, so it opens without the network (falls back to the links).
-    const hrefs = [...new Set([...svg.matchAll(/href="(https:\/\/[^"]+)"/g)].map((m) => m[1]))];
-    if (hrefs.length) {
-      this.sdk.ui.toast(fill(this.t.print_tiles, { n: hrefs.length }));
-      const data = await Promise.all(hrefs.map((h) => dataUrl(h).catch(() => h)));
-      hrefs.forEach((h, i) => { svg = svg.split(`href="${h}"`).join(`href="${data[i]}"`); });
+    const fileName = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+    const name = fileName(this.popts!.title || this.t.tree) || "family-tree";
+    const posters = this.posters();
+    for (const [i, p] of posters.entries()) {
+      let { svg } = this.sizedPoster(p);
+      // Tiles go into the file, so it opens without the network (falls back to the links).
+      const hrefs = [...new Set([...svg.matchAll(/href="(https:\/\/[^"]+)"/g)].map((m) => m[1]))];
+      if (hrefs.length) {
+        this.sdk.ui.toast(fill(this.t.print_tiles, { n: hrefs.length }));
+        const data = await Promise.all(hrefs.map((h) => dataUrl(h).catch(() => h)));
+        hrefs.forEach((h, j) => { svg = svg.split(`href="${h}"`).join(`href="${data[j]}"`); });
+      }
+      const url = URL.createObjectURL(new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n${svg}`], { type: "image/svg+xml" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${name}${p.label ? `-${fileName(p.label) || i + 1}` : ""}.svg`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      // Browsers take one download at a time from a click.
+      if (i < posters.length - 1) await sleep(400);
     }
-    const name = (this.popts!.title || this.t.tree).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "family-tree";
-    const url = URL.createObjectURL(new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n${svg}`], { type: "image/svg+xml" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${name}.svg`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }
 

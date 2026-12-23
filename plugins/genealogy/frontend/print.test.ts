@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { defaultOpts, fitSheet, paperFor, posterSvg, printLines, weddingText } from "./print";
+import { defaultOpts, fitSheet, paperFor, posterSvg, printLines, sidePath, splitSides, weddingText } from "./print";
 import type { Box, Chart } from "./tree-model";
 
 const kai: Box = {
@@ -58,5 +58,42 @@ describe("print poster", () => {
     expect(paperFor(5000, 1000)).toBe("a0");
     expect(paperFor(3500, 1000)).toBe("a1");
     expect(paperFor(200000, 2000)).toBeNull();
+  });
+
+  // Three generations: grandparents on both sides, the parents far apart, the person below.
+  const bx = (id: string, x: number, y: number, extra: Partial<Box> = {}): Box => ({ id, slug: id, x, y, w: 176, h: 60, name: id.toUpperCase(), role: "line", ...extra });
+  const three: Chart = {
+    view: "ancestors", generations: 3, width: 800, height: 300,
+    boxes: [bx("g1", 0, 0), bx("g2", 188, 0), bx("g3", 376, 0), bx("g4", 564, 0), bx("dad", 94, 120), bx("mum", 470, 120), bx("me", 282, 240, { root: true, role: "focus" }), bx("sis", 470, 240, { role: "sib" })],
+    links: [
+      { t: "p", a: "g1", b: "g2" }, { t: "c", ps: ["g1", "g2"], c: "dad" }, { t: "p", a: "g3", b: "g4" }, { t: "c", ps: ["g3", "g4"], c: "mum" },
+      { t: "p", a: "dad", b: "mum" }, { t: "c", ps: ["dad", "mum"], c: "me" }, { t: "c", ps: ["dad", "mum"], c: "sis" },
+    ],
+  };
+
+  test("generations from left to right: a column per generation, people one below the other", () => {
+    const down = posterSvg(three, defaultOpts("")), right = posterSvg(three, { ...defaultOpts(""), flow: "right" });
+    expect(right.people).toBe(8);
+    // Four people side by side become four one below the other: narrower and higher.
+    expect(right.w).toBeLessThan(down.w);
+    expect(right.h / right.w).toBeGreaterThan(down.h / down.w);
+    // The person's line: from the parents' fork to the right, into the child from the left.
+    const pos = new Map([["dad", { x: 0, y: 0 }], ["mum", { x: 0, y: 200 }], ["me", { x: 300, y: 100 }]]);
+    const d = { W: 200, H: 60, gap: 14, col: 70 };
+    expect(sidePath({ t: "c", ps: ["dad", "mum"], c: "me" }, pos, "all", d)).toBe("M200 30H269V230H200M269 130H300");
+    // Partners right below each other: a short line between the boxes.
+    const near = new Map([["a", { x: 0, y: 0 }], ["b", { x: 0, y: 74 }]]);
+    expect(sidePath({ t: "p", a: "a", b: "b" }, near, "all", d)).toBe("M100 60V74");
+    expect(sidePath({ t: "s", ids: ["a", "b"] }, near, "all", d)).toBe("M0 30H-14V104H0");
+  });
+
+  test("two posters: each parent's side with the person on both", () => {
+    const [a, b] = splitSides(three)!;
+    expect(a.boxes.map((x) => x.id).sort()).toEqual(["dad", "g1", "g2", "me", "sis"]);
+    expect(b.boxes.map((x) => x.id).sort()).toEqual(["g3", "g4", "me", "mum", "sis"]);
+    // The line to the person still comes from the one parent on the poster.
+    expect(posterSvg(a, defaultOpts("")).svg).toContain("<path");
+    // Without both parents on the chart there is nothing to split.
+    expect(splitSides({ ...three, links: three.links.filter((l) => l.c !== "me") })).toBeNull();
   });
 });
