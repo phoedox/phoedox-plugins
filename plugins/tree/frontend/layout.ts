@@ -44,7 +44,7 @@ export function treeSVG(tree: Tree, project: string, t: Texts): string {
   }).join("");
   const nodes = tree.boxes.map((b) => {
     const st = b.status ? t.status[b.status] : "";
-    const inner = `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="8" style="fill:var(--surface);stroke:var(--line)"/>` +
+    const inner = `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="8" style="rx:var(--radius, 8px);fill:var(--surface);stroke:var(--line)"/>` +
       `<rect x="${b.x}" y="${b.y + 6}" width="4" height="${b.h - 12}" rx="2" style="fill:${statusColor(b.status)}"/>` +
       `<text x="${b.x + b.w / 2}" y="${b.y + 19}" text-anchor="middle" style="font-size:13px;font-weight:600;fill:var(--fg)">${esc(clip(b.name, 20))}</text>` +
       `<text x="${b.x + b.w / 2}" y="${b.y + 35}" text-anchor="middle" style="font-size:11px;fill:var(--muted)">${esc(clip(`${b.kind}${st ? ` · ${st}` : ""}`, 24))}</text>`;

@@ -6,7 +6,7 @@
   "screenshots": [
     { "file": "screenshots/tree.webp", "caption": "Devices wired to the router as a tree, each with its live status" }
   ],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "hostApi": "1",
   "description": "A ```tree block for pages and whiteboards: an entry and everything linked to it by one relation, laid out top-down – switches and devices wired to the router, people reporting to their lead, or any hierarchy (direction in or out, depth 1–8). Each box shows the entry's live status and opens it. Always current; publications and shared pages leave the entries out. AI clients read a tree with tree.layout.",
   "engines": { "phoedox": ">=0.1.0 <2.0.0" },
