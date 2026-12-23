@@ -139,7 +139,7 @@ export function mindmapSVG(root: MindNode, opts: { width?: number; collapsed?: S
     const fill = root ? "var(--surface2)" : n.depth === 1 ? `var(--tb-${n.color})` : "var(--surface)";
     const stroke = root ? "var(--line)" : `var(--tc-${n.color})`;
     const bx = n.side === -1 ? n.x - 10 : n.x + n.w + 10;
-    return `<g${attrs}><rect x="${num(n.x)}" y="${num(n.y)}" width="${num(n.w)}" height="${num(n.h)}" rx="${root ? 12 : 8}" style="fill:${fill};stroke:${stroke}" stroke-width="${root ? 1.5 : 1}"/>` +
+    return `<g${attrs}><rect x="${num(n.x)}" y="${num(n.y)}" width="${num(n.w)}" height="${num(n.h)}" rx="${root ? 12 : 8}" style="rx:calc(var(--radius, 8px) * ${root ? 1.5 : 1});fill:${fill};stroke:${stroke}" stroke-width="${root ? 1.5 : 1}"/>` +
       `<text x="${num(n.x + n.w / 2)}" y="${num(n.y + n.h / 2 + (root ? 5.5 : 4.5))}" text-anchor="middle" style="font-size:${root ? 16 : FONT}px;${root || n.depth === 1 ? "font-weight:600;" : ""}fill:var(--fg)">${esc(short(n.node.text))}</text>` +
       (n.hidden ? `<g><circle cx="${num(bx)}" cy="${num(n.y + n.h / 2)}" r="9" style="fill:var(--tc-${n.color})"/><text x="${num(bx)}" y="${num(n.y + n.h / 2 + 3.5)}" text-anchor="middle" style="font-size:10px;font-weight:600;fill:var(--bg)">${n.hidden > 99 ? "99+" : n.hidden}</text></g>` : "") +
       `</g>`;
@@ -200,7 +200,7 @@ class MindmapView extends PhxElement {
   };
   static styles = css`
     :host { display: block; }
-    .blk { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 14px 16px; color: var(--fg); font-family: var(--font-body, system-ui, sans-serif); font-size: 14px; }
+    .blk { border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.5); background: var(--surface); padding: 14px 16px; color: var(--fg); font-family: var(--font-body, system-ui, sans-serif); font-size: 14px; }
     :host([board]) { height: 100%; }
     :host([board]) .blk { border: 0; border-radius: 0; height: 100%; box-sizing: border-box; overflow: auto; }
     .map { overflow-x: auto; text-align: center; }
@@ -211,7 +211,7 @@ class MindmapView extends PhxElement {
     .foot { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
     .muted { color: var(--muted); font-size: 12.5px; }
     button { font: inherit; cursor: pointer; }
-    button.ghost { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 8px; padding: 5px 12px; font-size: 13px; }
+    button.ghost { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: var(--radius, 8px); padding: 5px 12px; font-size: 13px; }
     button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     @media (hover: hover) and (pointer: fine) { button.ghost:hover { background: var(--surface2); } }
     /* Nothing here animates; keep it that way for readers who ask for less motion. */
