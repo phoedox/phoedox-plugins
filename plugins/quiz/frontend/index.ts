@@ -47,11 +47,11 @@ class QuizView extends PhxElement {
   };
   static styles = css`
     :host { display: block; }
-    .blk { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 14px 16px; color: var(--fg); font-family: var(--font-body, system-ui, sans-serif); font-size: 14px; }
+    .blk { border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.5); background: var(--surface); padding: 14px 16px; color: var(--fg); font-family: var(--font-body, system-ui, sans-serif); font-size: 14px; }
     h3 { margin: 0; font: 600 16px/1.3 var(--font-display, var(--font-body, system-ui, sans-serif)); }
     .muted { color: var(--muted); font-size: 12.5px; }
     button { font: inherit; cursor: pointer; }
-    button.ghost { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 8px; padding: 5px 12px; font-size: 13px; }
+    button.ghost { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: var(--radius, 8px); padding: 5px 12px; font-size: 13px; }
     button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     @media (hover: hover) and (pointer: fine) {
       button.ghost:hover, .opt:hover:not(:disabled) { background: var(--surface2); }
@@ -62,16 +62,16 @@ class QuizView extends PhxElement {
     li.q { counter-increment: q; border-top: 1px solid var(--line); padding-top: 10px; }
     li.q:first-child { border-top: 0; padding-top: 0; }
     li.q:focus { outline: none; }
-    li.q:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+    li.q:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: calc(var(--radius, 8px) * 0.5); }
     .qt { font-weight: 600; margin-bottom: 6px; }
     .qt::before { content: counter(q) ". "; color: var(--muted); }
     .opts { display: grid; gap: 5px; }
-    .opt { text-align: left; border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; background: var(--surface); color: var(--fg); }
+    .opt { text-align: left; border: 1px solid var(--line); border-radius: var(--radius, 8px); padding: 7px 12px; background: var(--surface); color: var(--fg); }
     .opt.right { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, var(--surface)); }
     .opt.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, var(--surface)); }
     .opt:disabled { cursor: default; }
     .card { perspective: 600px; }
-    .ans { padding: 8px 12px; border-radius: 8px; background: var(--surface2); margin: 4px 0; transform-origin: top center; }
+    .ans { padding: 8px 12px; border-radius: var(--radius, 8px); background: var(--surface2); margin: 4px 0; transform-origin: top center; }
     .ex { margin-top: 6px; font-size: 13px; color: var(--muted); }
     .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
