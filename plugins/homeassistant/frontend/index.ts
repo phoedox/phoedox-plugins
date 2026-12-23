@@ -30,7 +30,7 @@ class HaControls extends PhxElement {
     .name { min-width: 160px; }
     .state { font-size: 13px; color: var(--muted); }
     .state.on { color: var(--good); } .state.unavailable { color: var(--bad); }
-    button { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+    button { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: var(--radius, 8px); border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
     button:disabled { opacity: .6; cursor: progress; }
     @media (hover: hover) and (pointer: fine) { button:not(:disabled):hover { border-color: var(--muted); } }
     .err { color: var(--bad); font-size: 13px; }
