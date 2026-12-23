@@ -39,10 +39,10 @@ export class PhxPlan3D extends PhxElement {
   };
   static styles = [base, css`
     :host { display: block; position: relative; }
-    .view { position: relative; width: 100%; height: min(70vh, 640px); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); touch-action: none; }
+    .view { position: relative; width: 100%; height: min(70vh, 640px); border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.5); overflow: hidden; background: var(--surface); touch-action: none; }
     canvas { display: block; }
     .labels { position: absolute; inset: 0; pointer-events: none; }
-    .lbl { font: 600 12px var(--font-body); color: var(--muted); background: color-mix(in srgb, var(--surface) 80%, transparent); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+    .lbl { font: 600 12px var(--font-body); color: var(--muted); background: color-mix(in srgb, var(--surface) 80%, transparent); padding: 1px 6px; border-radius: calc(var(--radius, 8px) * 0.75); white-space: nowrap; }
     .lbl.level { color: var(--accent); }
     .lbl.link { pointer-events: auto; cursor: pointer; }
     @media (hover: hover) and (pointer: fine) { .lbl.link:hover { color: var(--accent); } }
@@ -51,20 +51,20 @@ export class PhxPlan3D extends PhxElement {
        while selected. */
     .pinw { position: relative; pointer-events: auto; }
     .pin { width: 22px; height: 22px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: var(--surface);
-      border: 1.6px solid var(--surface); box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); cursor: pointer; transition: transform var(--dur-fast) var(--ease-out); }
+      border: 1.6px solid var(--surface); box-shadow: 0 1px 4px color-mix(in srgb, var(--shade, #000) 25%, transparent); cursor: pointer; transition: transform var(--dur-fast) var(--ease-out); }
     .pin svg { width: 13px; height: 13px; stroke-width: 2.5; }
     .pin:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .pinw.sel .pin { outline: 2px solid var(--accent); outline-offset: 2px; }
     .pn { position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%); font: 600 11px var(--font-body); color: var(--fg); white-space: nowrap;
-      background: color-mix(in srgb, var(--surface) 90%, transparent); border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; opacity: 0; pointer-events: none;
+      background: color-mix(in srgb, var(--surface) 90%, transparent); border: 1px solid var(--line); padding: 1px 6px; border-radius: calc(var(--radius, 8px) * 0.75); opacity: 0; pointer-events: none;
       transition: opacity var(--dur-fast) var(--ease-out); }
     .pinw.sel .pn, .pinw:focus-within .pn { opacity: 1; }
     @media (hover: hover) and (pointer: fine) { .pinw:hover .pn { opacity: 1; } .pin:hover { transform: scale(1.12); } }
     @media (prefers-reduced-motion: reduce) { .pin { transition: none; } }
 
     .hint { position: absolute; left: 10px; bottom: 8px; font-size: 12px; color: var(--muted); pointer-events: none; }
-    .floors { position: absolute; left: 10px; top: 10px; display: flex; gap: 2px; padding: 3px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 4px 14px -8px rgb(0 0 0 / 0.3); }
-    .floors button { height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font: 500 13px var(--font-body); cursor: pointer; }
+    .floors { position: absolute; left: 10px; top: 10px; display: flex; gap: 2px; padding: 3px; background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.125); box-shadow: 0 4px 14px -8px color-mix(in srgb, var(--shade, #000) 30%, transparent); }
+    .floors button { height: 28px; padding: 0 10px; border: 0; border-radius: calc(var(--radius, 8px) * 0.75); background: transparent; color: var(--muted); font: 500 13px var(--font-body); cursor: pointer; }
     .floors button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
     @media (hover: hover) and (pointer: fine) { .floors button:hover { color: var(--fg); } }
     .ftag { position: absolute; right: 12px; top: 12px; text-align: right; pointer-events: none; font: 600 14px var(--font-display); color: var(--fg); }
@@ -72,7 +72,7 @@ export class PhxPlan3D extends PhxElement {
 
     /* Info panel of the selected element. */
     .info { position: absolute; right: 12px; bottom: 12px; width: min(300px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; display: flex; flex-direction: column; gap: 10px;
-      padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px -14px rgb(0 0 0 / 0.35);
+      padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.5); box-shadow: 0 12px 32px -14px color-mix(in srgb, var(--shade, #000) 35%, transparent);
       animation: rise var(--dur) var(--ease-out); }
     @keyframes rise { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
     @media (prefers-reduced-motion: reduce) { .info { animation: fade var(--dur) ease; } @keyframes fade { from { opacity: 0; } } }
@@ -88,7 +88,7 @@ export class PhxPlan3D extends PhxElement {
     .info .ip { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-mono); }
     .info .ip button { width: 24px; height: 24px; padding: 0; display: grid; place-items: center; }
     .info ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 13px; }
-    .info ul button { width: 100%; display: flex; justify-content: space-between; gap: 8px; text-align: left; padding: 4px 6px; border-radius: 6px; background: var(--surface2); border: 0; color: var(--fg); cursor: pointer; }
+    .info ul button { width: 100%; display: flex; justify-content: space-between; gap: 8px; text-align: left; padding: 4px 6px; border-radius: calc(var(--radius, 8px) * 0.75); background: var(--surface2); border: 0; color: var(--fg); cursor: pointer; }
     .info ul button span:last-child { color: var(--muted); font-family: var(--font-mono); font-size: 12px; }
     .info .go { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
   `];

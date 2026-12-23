@@ -73,7 +73,7 @@ class FloorplanBlock extends PhxElement {
     h3 { margin: 0 0 8px; font-size: 15px; }
     h3 a { color: inherit; text-decoration: none; }
     @media (hover: hover) and (pointer: fine) { h3 a:hover { text-decoration: underline; } }
-    .plan { border-radius: 8px; overflow: hidden; background: var(--surface); }
+    .plan { border-radius: var(--radius, 8px); overflow: hidden; background: var(--surface); }
     .plan svg { display: block; max-height: min(60vh, 480px); margin: 0 auto; }
     .plan g[id^="dev-"] { cursor: pointer; }
     .plan g[id^="dev-"]:focus { outline: none; }

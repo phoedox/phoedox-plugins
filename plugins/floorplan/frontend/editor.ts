@@ -67,7 +67,7 @@ export class PhxFloorplan extends PhxElement {
     .speeds { margin-top: 14px; font-size: 14px; }
     .speeds table { border-collapse: collapse; } .speeds th, .speeds td { border-bottom: 1px solid var(--line); padding: 4px 10px; text-align: left; }
     .wrap.edit { grid-template-columns: minmax(0, 1fr) 280px; }
-    .stage { position: relative; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+    .stage { position: relative; border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.5); background: var(--surface); overflow: hidden; }
     .stage.drop { outline: 2px dashed var(--accent); outline-offset: -4px; }
     svg.plan { display: block; width: 100%; height: min(70vh, 640px); touch-action: none; user-select: none; }
     .edit svg.plan { cursor: crosshair; } .edit.t-select svg.plan { cursor: default; }
@@ -105,7 +105,7 @@ export class PhxFloorplan extends PhxElement {
     .zoom { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 4px; }
     .zoom button { padding: 4px 7px; }
     .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
-    .bar .tools { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .bar .tools { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: var(--radius, 8px); overflow: hidden; }
     .bar .tools button { border: 0; border-radius: 0; padding: 6px 10px; background: var(--surface); color: var(--fg); }
     .bar .tools button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
     .bar .spacer { flex: 1; }
@@ -113,14 +113,14 @@ export class PhxFloorplan extends PhxElement {
     .bar label.check select { width: auto; }
     .bar button.icon { padding: 6px 8px; }
     aside { display: grid; gap: 12px; align-content: start; font-size: 14px; }
-    aside section { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; background: var(--surface); }
+    aside section { border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.25); padding: 10px 12px; display: grid; gap: 8px; background: var(--surface); }
     aside h3 { margin: 0; font-size: 14px; }
-    aside img { width: 100%; border-radius: 8px; max-height: 180px; object-fit: cover; }
+    aside img { width: 100%; border-radius: var(--radius, 8px); max-height: 180px; object-fit: cover; }
     aside textarea { font: inherit; font-size: 14px; color: var(--fg); background: var(--input-bg, var(--surface)); border: 1px solid var(--input-border, var(--line));
       border-radius: var(--radius, 8px); padding: 8px 10px; width: 100%; min-height: 72px; resize: vertical; }
     .hint { font-size: 13px; color: var(--muted); margin: 0; }
     .swatches { display: flex; gap: 4px; flex-wrap: wrap; }
-    .swatches button { width: 24px; height: 24px; padding: 0; border-radius: 6px; border: 1px solid var(--line); }
+    .swatches button { width: 24px; height: 24px; padding: 0; border-radius: calc(var(--radius, 8px) * 0.75); border: 1px solid var(--line); }
     .swatches button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
     .swatches .s-gray { background: var(--tb-gray); } .swatches .s-red { background: var(--tb-red); } .swatches .s-orange { background: var(--tb-orange); } .swatches .s-yellow { background: var(--tb-yellow); }
     .swatches .s-green { background: var(--tb-green); } .swatches .s-blue { background: var(--tb-blue); } .swatches .s-purple { background: var(--tb-purple); } .swatches .s-pink { background: var(--tb-pink); }
@@ -129,9 +129,9 @@ export class PhxFloorplan extends PhxElement {
     th { font-weight: 600; color: var(--muted); font-size: 12px; }
     td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
     .row { gap: 6px; }
-    dialog { border: 1px solid var(--line); border-radius: 12px; padding: 12px; max-width: min(92vw, 1100px); background: var(--surface); color: var(--fg); }
+    dialog { border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.5); padding: 12px; max-width: min(92vw, 1100px); background: var(--surface); color: var(--fg); }
     dialog::backdrop { background: color-mix(in srgb, var(--fg) 45%, transparent); }
-    dialog img { display: block; max-width: 100%; max-height: 78vh; border-radius: 8px; }
+    dialog img { display: block; max-width: 100%; max-height: 78vh; border-radius: var(--radius, 8px); }
     dialog .row { justify-content: space-between; align-items: center; margin-top: 8px; }
     @media (max-width: 860px) { .wrap.edit { grid-template-columns: minmax(0, 1fr); } }
   `];
