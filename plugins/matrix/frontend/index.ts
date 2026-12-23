@@ -98,12 +98,12 @@ class MatrixView extends PhxElement {
   static styles = css`
     :host { display: block; }
     :host([board]) { height: 100%; }
-    .blk { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 14px 16px; color: var(--fg); font-family: var(--font-body, system-ui, sans-serif); font-size: 14px; }
+    .blk { border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.5); background: var(--surface); padding: 14px 16px; color: var(--fg); font-family: var(--font-body, system-ui, sans-serif); font-size: 14px; }
     :host([board]) .blk { border: 0; border-radius: 0; height: 100%; box-sizing: border-box; overflow: auto; }
     h3 { margin: 0 0 10px; font: 600 16px/1.3 var(--font-display, var(--font-body)); }
     .muted { color: var(--muted); font-size: 12.5px; }
     button { font: inherit; cursor: pointer; }
-    button.ghost { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 8px; padding: 5px 12px; font-size: 13px; }
+    button.ghost { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: var(--radius, 8px); padding: 5px 12px; font-size: 13px; }
     button:disabled { opacity: .6; cursor: default; }
     button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     @media (hover: hover) and (pointer: fine) { button.ghost:hover:not(:disabled) { background: var(--surface2); } }
@@ -113,9 +113,9 @@ class MatrixView extends PhxElement {
     th:first-child, td:first-child { text-align: left; white-space: normal; }
     th { font-weight: 600; color: var(--muted); font-size: 12.5px; }
     th .w { display: block; font-weight: 400; }
-    th input { width: 3.4em; font: inherit; text-align: center; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); padding: 2px; }
+    th input { width: 3.4em; font: inherit; text-align: center; border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 0.75); background: var(--bg); color: var(--fg); padding: 2px; }
     td.total { min-width: 150px; text-align: left; }
-    .bar { display: inline-block; height: 10px; border-radius: 5px; background: var(--tc-gray); vertical-align: middle; margin-right: 6px; transition: width var(--dur, 200ms) var(--ease-out, ease-out); }
+    .bar { display: inline-block; height: 10px; border-radius: calc(var(--radius, 8px) * 0.625); background: var(--tc-gray); vertical-align: middle; margin-right: 6px; transition: width var(--dur, 200ms) var(--ease-out, ease-out); }
     tr.best td { background: color-mix(in srgb, var(--good) 9%, transparent); }
     tr.best .bar { background: var(--good); }
     tr.best td:first-child { font-weight: 600; }
