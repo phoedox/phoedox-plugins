@@ -63,21 +63,21 @@ class PollView extends PhxElement {
   static styles = css`
     :host { display: block; }
     :host([board]) { height: 100%; }
-    .blk { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 14px 16px; color: var(--fg); font-family: var(--font-body, system-ui, sans-serif); font-size: 14px; }
+    .blk { border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.5); background: var(--surface); padding: 14px 16px; color: var(--fg); font-family: var(--font-body, system-ui, sans-serif); font-size: 14px; }
     :host([board]) .blk { border: 0; border-radius: 0; height: 100%; box-sizing: border-box; overflow: auto; }
     h3 { margin: 0 0 10px; font: 600 16px/1.3 var(--font-display, var(--font-body, system-ui, sans-serif)); }
     .muted { color: var(--muted); font-size: 12.5px; }
     button { font: inherit; cursor: pointer; }
-    button.ghost { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 8px; padding: 5px 12px; font-size: 13px; }
+    button.ghost { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: var(--radius, 8px); padding: 5px 12px; font-size: 13px; }
     button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     @media (hover: hover) and (pointer: fine) { button.ghost:hover:not([aria-disabled=true]) { background: var(--surface2); } }
     .opts { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-    .opt { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; background: var(--surface); color: var(--fg); overflow: hidden; }
+    .opt { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 1px solid var(--line); border-radius: var(--radius, 8px); padding: 9px 12px; background: var(--surface); color: var(--fg); overflow: hidden; }
     .opt[aria-checked=true] { border: 2px solid var(--accent); padding: 8px 11px; }
     .opt .bar { position: absolute; inset: 0 auto 0 0; background: var(--tb-blue); z-index: 0; transition: width var(--dur, 200ms) var(--ease-out, ease-out); }
     .opt > :not(.bar) { position: relative; z-index: 1; }
     .opt .mark { width: 16px; height: 16px; flex: none; border: 2px solid var(--muted); border-radius: 50%; box-sizing: border-box; }
-    .opt.multi .mark { border-radius: 4px; }
+    .opt.multi .mark { border-radius: calc(var(--radius, 8px) * 0.5); }
     .opt[aria-checked=true] .mark { border-color: var(--accent); background: radial-gradient(var(--accent) 45%, transparent 50%); }
     .opt.multi[aria-checked=true] .mark { background: var(--accent); }
     .opt .n { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
