@@ -38,7 +38,7 @@ class CalcView extends PhxElement {
   };
   static styles = css`
     :host { display: block; }
-    .blk { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 14px 16px; color: var(--fg); font-family: var(--font-body, system-ui, sans-serif); font-size: 14px; }
+    .blk { border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.5); background: var(--surface); padding: 14px 16px; color: var(--fg); font-family: var(--font-body, system-ui, sans-serif); font-size: 14px; }
     :host([data-board]) .blk { border: 0; border-radius: 0; height: 100%; box-sizing: border-box; overflow: auto; }
     h3 { margin: 0 0 10px; font: 600 16px/1.3 var(--font-display, var(--font-body, system-ui, sans-serif)); }
     .muted { color: var(--muted); font-size: 12.5px; }
@@ -46,7 +46,7 @@ class CalcView extends PhxElement {
     .rows label, .rows .lbl { color: var(--muted); }
     .rows .res { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
     .rows .lbl.res-l { color: var(--fg); font-weight: 600; }
-    .rows input { width: 9em; font: inherit; text-align: right; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+    .rows input { width: 9em; font: inherit; text-align: right; padding: 4px 8px; border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 0.75); background: var(--bg); color: var(--fg); }
     .unit { color: var(--muted); font-size: 12.5px; margin-left: 4px; font-weight: 400; }
     .err { color: var(--bad); }
     .foot { margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -56,7 +56,7 @@ class CalcView extends PhxElement {
     .pic { overflow-x: auto; }
     .pic svg { display: block; max-width: none; }
     button { font: inherit; cursor: pointer; }
-    button.ghost { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 8px; padding: 5px 12px; font-size: 13px; }
+    button.ghost { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: var(--radius, 8px); padding: 5px 12px; font-size: 13px; }
     button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     @media (hover: hover) and (pointer: fine) { button.ghost:hover { background: var(--surface2); } }
     @media (prefers-reduced-motion: no-preference) { button.ghost { transition: background-color 0.15s ease; } }
