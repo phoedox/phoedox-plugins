@@ -21,11 +21,11 @@ class RackBlock extends PhxElement {
     @media (hover: hover) and (pointer: fine) { h3 a:hover { text-decoration: underline; } }
     .muted { color: var(--muted); font-size: 12.5px; font-weight: 400; }
     .wrap { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
-    .rack { border: 2px solid var(--muted); border-radius: 6px; padding: 4px; background: var(--surface2, var(--surface)); display: grid; gap: 2px; margin: 0; list-style: none; }
+    .rack { border: 2px solid var(--muted); border-radius: calc(var(--radius, 8px) * 0.75); padding: 4px; background: var(--surface2, var(--surface)); display: grid; gap: 2px; margin: 0; list-style: none; }
     .slot { display: grid; grid-template-columns: 46px 1fr; min-height: 20px; font-size: 12.5px; }
     .u { color: var(--muted); font: 11px var(--font-mono, monospace); text-align: right; padding-right: 6px; align-self: center; white-space: nowrap; }
-    .empty { border: 1px dashed var(--line); border-radius: 3px; }
-    a.dev { display: flex; gap: 6px; align-items: center; padding: 2px 8px; border-radius: 4px; background: var(--surface); border-left: 4px solid var(--c);
+    .empty { border: 1px dashed var(--line); border-radius: calc(var(--radius, 8px) * 0.375); }
+    a.dev { display: flex; gap: 6px; align-items: center; padding: 2px 8px; border-radius: calc(var(--radius, 8px) * 0.5); background: var(--surface); border-left: 4px solid var(--c);
       color: var(--fg); text-decoration: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     a.dev.conflict { outline: 2px solid var(--bad, var(--tc-red)); }
     @media (hover: hover) and (pointer: fine) { a.dev:hover { background: var(--accent-soft, var(--surface2)); } }

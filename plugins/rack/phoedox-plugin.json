@@ -6,7 +6,7 @@
   "screenshots": [
     { "file": "screenshots/rack.webp", "caption": "A rack with its devices by height unit, each with its live status" }
   ],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "hostApi": "1",
   "description": "A ```rack block for pages and whiteboards: a 19\" rack entry with the devices mounted in it by height unit (relation mounted_in with u and height), each with its live status and a link to its entry. Overlapping devices and devices without a position are shown. Always current; publications and shared pages leave the entries out. AI clients read a rack with rack.layout.",
   "engines": { "phoedox": ">=0.1.0 <2.0.0" },
