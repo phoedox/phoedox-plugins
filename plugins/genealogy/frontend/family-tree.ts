@@ -45,7 +45,7 @@ export class FamilyTree extends PhxElement {
     .mapbox { position: relative; height: var(--ft-h); }
     .full .mapbox, :host(:fullscreen) .mapbox { height: auto; flex: 1; }
     .mapbox phx-familymap { position: absolute; inset: 0; }
-    .wrap { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg, var(--surface)); }
+    .wrap { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.5); overflow: hidden; background: var(--bg, var(--surface)); }
     .wrap.full { position: fixed; inset: 0; z-index: 1000; border-radius: 0; border: 0; }
     :host(:fullscreen) .wrap { height: 100vh; border-radius: 0; border: 0; }
     .title { padding: 10px 14px 0; font-weight: 600; font-size: 15px; background: var(--surface); }
@@ -53,28 +53,28 @@ export class FamilyTree extends PhxElement {
     .crumbs { display: flex; align-items: center; gap: 2px; min-width: 0; flex: 1 1 260px; }
     .crumbs ol { display: flex; align-items: center; gap: 2px; list-style: none; margin: 0; padding: 0; min-width: 0; overflow: hidden; }
     .crumbs li { display: flex; align-items: center; min-width: 0; color: var(--muted); }
-    .crumbs li button { border: 0; background: transparent; padding: 4px 6px; border-radius: 6px; color: var(--muted); white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; font: inherit; cursor: pointer; }
+    .crumbs li button { border: 0; background: transparent; padding: 4px 6px; border-radius: calc(var(--radius, 8px) * 0.75); color: var(--muted); white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; font: inherit; cursor: pointer; }
     .crumbs li:last-child button { color: var(--fg); font-weight: 600; }
     .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     button { font: inherit; color: inherit; cursor: pointer; }
-    .ib { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--fg); transition: background-color .15s ease; }
+    .ib { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid transparent; border-radius: var(--radius, 8px); background: transparent; color: var(--fg); transition: background-color .15s ease; }
     .ib[disabled] { opacity: .4; cursor: default; }
-    .btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); padding: 5px 10px; border-radius: 8px; transition: background-color .15s ease; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); padding: 5px 10px; border-radius: var(--radius, 8px); transition: background-color .15s ease; }
     @media (hover: hover) and (pointer: fine) {
       .ib:not([disabled]):hover, .btn:hover, .crumbs li button:hover { background: var(--surface2, var(--line)); }
     }
-    .seg { display: inline-flex; background: var(--surface2, var(--bg)); border-radius: 9px; padding: 2px; gap: 2px; }
-    .seg button { border: 0; background: transparent; padding: 4px 10px; border-radius: 7px; color: var(--muted); }
-    .seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+    .seg { display: inline-flex; background: var(--surface2, var(--bg)); border-radius: calc(var(--radius, 8px) * 1.125); padding: 2px; gap: 2px; }
+    .seg button { border: 0; background: transparent; padding: 4px 10px; border-radius: calc(var(--radius, 8px) * 0.875); color: var(--muted); }
+    .seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); font-weight: 600; box-shadow: 0 1px 2px color-mix(in srgb, var(--shade, #000) 12%, transparent); }
     .gens { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
-    .gens button { width: 26px; height: 26px; border: 1px solid var(--line); background: var(--surface); border-radius: 7px; display: grid; place-items: center; padding: 0; }
+    .gens button { width: 26px; height: 26px; border: 1px solid var(--line); background: var(--surface); border-radius: calc(var(--radius, 8px) * 0.875); display: grid; place-items: center; padding: 0; }
     .gens button[disabled] { opacity: .4; cursor: default; }
     .gens b { color: var(--fg); min-width: 12px; text-align: center; font-variant-numeric: tabular-nums; }
     .search { position: relative; }
-    .search input { width: 200px; padding: 5px 9px 5px 28px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg, var(--surface)); color: var(--fg); font: inherit; }
+    .search input { width: 200px; padding: 5px 9px 5px 28px; border: 1px solid var(--line); border-radius: var(--radius, 8px); background: var(--bg, var(--surface)); color: var(--fg); font: inherit; }
     .search .si { position: absolute; left: 8px; top: 50%; translate: 0 -50%; color: var(--muted); display: flex; pointer-events: none; }
-    .hits { position: absolute; top: calc(100% + 4px); left: 0; width: 300px; max-height: 320px; overflow: auto; margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgb(0 0 0 / .18); z-index: 20; }
-    .hits li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 8px; border-radius: 7px; cursor: pointer; }
+    .hits { position: absolute; top: calc(100% + 4px); left: 0; width: 300px; max-height: 320px; overflow: auto; margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.25); box-shadow: 0 10px 30px color-mix(in srgb, var(--shade, #000) 18%, transparent); z-index: 20; }
+    .hits li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 8px; border-radius: calc(var(--radius, 8px) * 0.875); cursor: pointer; }
     .hits li[aria-selected="true"] { background: var(--surface2, var(--bg)); }
     .hits small { color: var(--muted); white-space: nowrap; }
     .hits .in { color: var(--accent); font-weight: 600; }
@@ -84,7 +84,7 @@ export class FamilyTree extends PhxElement {
     .stage.drag { cursor: grabbing; }
     svg.tree { width: 100%; height: 100%; display: block; font-family: var(--font-body, system-ui, sans-serif); }
     g.n { cursor: pointer; }
-    g.n .box { fill: var(--surface); stroke: var(--line); stroke-width: 1; }
+    g.n .box { fill: var(--surface); stroke: var(--line); stroke-width: 1; rx: calc(var(--radius, 8px) * 1.125); }
     g.n .st { fill: var(--line); }
     g.n.male .st { fill: var(--tc-blue); }
     g.n.female .st { fill: var(--tc-pink); }
@@ -117,11 +117,11 @@ export class FamilyTree extends PhxElement {
     g.n .rel rect { fill: var(--surface); stroke: var(--muted); }
     g.n .rel text { font-size: 9.5px; font-weight: 600; fill: var(--muted); }
     .panel small.rel { color: var(--muted); }
-    .zoom { position: absolute; right: 10px; bottom: 10px; display: grid; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; box-shadow: 0 2px 8px rgb(0 0 0 / .08); }
+    .zoom { position: absolute; right: 10px; bottom: 10px; display: grid; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.25); padding: 3px; box-shadow: 0 2px 8px color-mix(in srgb, var(--shade, #000) 8%, transparent); }
     .zoom .pct { font-size: 11px; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
-    .mini { position: absolute; left: 10px; bottom: 10px; width: 160px; height: 104px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; box-shadow: 0 2px 8px rgb(0 0 0 / .08); }
+    .mini { position: absolute; left: 10px; bottom: 10px; width: 160px; height: 104px; border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.25); background: var(--surface); cursor: pointer; box-shadow: 0 2px 8px color-mix(in srgb, var(--shade, #000) 8%, transparent); }
     .hint { position: absolute; left: 50%; bottom: 8px; translate: -50% 0; margin: 0; font-size: 11.5px; color: var(--muted); background: color-mix(in srgb, var(--surface) 85%, transparent); padding: 2px 10px; border-radius: 99px; pointer-events: none; white-space: nowrap; }
-    .panel { position: absolute; top: 10px; right: 10px; width: 280px; max-height: calc(100% - 20px); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgb(0 0 0 / .14); padding: 12px 14px; z-index: 6; font-size: 13.5px;
+    .panel { position: absolute; top: 10px; right: 10px; width: 280px; max-height: calc(100% - 20px); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.5); box-shadow: 0 10px 30px color-mix(in srgb, var(--shade, #000) 14%, transparent); padding: 12px 14px; z-index: 6; font-size: 13.5px;
       animation: pop .18s cubic-bezier(0.23, 1, 0.32, 1); }
     .panel h3 { font-size: 15px; margin: 0 28px 2px 0; }
     .panel .life { color: var(--muted); margin: 0 0 8px; }
@@ -129,7 +129,7 @@ export class FamilyTree extends PhxElement {
     .panel .acts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
     .panel h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 10px 0 2px; }
     .panel ul { list-style: none; margin: 0; padding: 0; }
-    .panel li button { border: 0; background: transparent; padding: 3px 6px; margin-left: -6px; border-radius: 6px; text-align: left; }
+    .panel li button { border: 0; background: transparent; padding: 3px 6px; margin-left: -6px; border-radius: calc(var(--radius, 8px) * 0.75); text-align: left; }
     .panel li small { color: var(--muted); }
     @media (hover: hover) and (pointer: fine) { .panel li button:hover { background: var(--surface2, var(--bg)); } }
     .pic { overflow: auto; max-height: 70vh; }
@@ -143,8 +143,8 @@ export class FamilyTree extends PhxElement {
       .gens { font-size: 0; } .gens b { font-size: 13px; } .seg button { padding: 4px 8px; }
     }
     @media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
-    .pr { position: fixed; inset: 0; z-index: 1001; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / .45); }
-    .pr .dlg { width: min(1100px, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 20px 60px rgb(0 0 0 / .3); overflow: hidden; font-size: 13.5px; }
+    .pr { position: fixed; inset: 0; z-index: 1001; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, var(--shade, #000) 45%, transparent); }
+    .pr .dlg { width: min(1100px, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.75); box-shadow: 0 20px 60px color-mix(in srgb, var(--shade, #000) 30%, transparent); overflow: hidden; font-size: 13.5px; }
     .pr header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--line); }
     .pr h3 { margin: 0; font-size: 15px; }
     .pr .body { display: grid; grid-template-columns: 300px 1fr; min-height: 0; flex: 1; overflow: auto; }
@@ -152,19 +152,19 @@ export class FamilyTree extends PhxElement {
     .pr fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
     .pr legend { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 0; margin-bottom: 6px; }
     .pr label.ck { display: flex; align-items: center; gap: 8px; }
-    .pr input[type=text], .pr select { width: 100%; box-sizing: border-box; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg, var(--surface)); color: var(--fg); font: inherit; }
+    .pr input[type=text], .pr select { width: 100%; box-sizing: border-box; padding: 5px 8px; border: 1px solid var(--line); border-radius: var(--radius, 8px); background: var(--bg, var(--surface)); color: var(--fg); font: inherit; }
     .pr .seg { display: flex; flex-wrap: wrap; width: 100%; box-sizing: border-box; }
     .pr .seg button { flex: 1 1 auto; padding: 4px 6px; white-space: nowrap; }
     .pr .view { padding: 16px; display: grid; place-items: center; background: var(--surface2, var(--bg)); min-height: 320px; }
     .pr .view.two { display: flex; gap: 16px; justify-content: center; align-items: center; }
     .pr .view.two .page { flex: 1 1 0; }
-    .pr .page { background: #fff; box-shadow: 0 2px 12px rgb(0 0 0 / .25); width: 100%; box-sizing: border-box; }
+    .pr .page { background: #fff; box-shadow: 0 2px 12px color-mix(in srgb, var(--shade, #000) 25%, transparent); width: 100%; box-sizing: border-box; }
     .pr .page > div, .pr .page svg { width: 100%; height: 100%; display: block; }
     .pr .loading { color: var(--muted); }
     .pr footer { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; padding: 10px 16px; border-top: 1px solid var(--line); }
     .pr footer .info { color: var(--muted); flex: 1 1 320px; }
     .pr footer .info .warn { color: var(--danger, var(--fg)); font-weight: 600; }
-    .pr .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
+    .pr .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-color, #fff); }
     @media (max-width: 760px) { .pr .body { grid-template-columns: 1fr; } .pr form { border-right: 0; border-bottom: 1px solid var(--line); } }
   `;
 

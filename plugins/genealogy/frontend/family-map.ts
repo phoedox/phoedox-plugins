@@ -36,18 +36,18 @@ export class FamilyMap extends PhxElement {
     .map svg [data-place].on { stroke: var(--fg); }
     .top { position: absolute; left: 10px; top: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; pointer-events: none; }
     .top > * { pointer-events: auto; }
-    .seg { display: inline-flex; background: var(--surface2, var(--bg)); border: 1px solid var(--line); border-radius: 9px; padding: 2px; gap: 2px; }
-    .seg button { border: 0; background: transparent; padding: 4px 10px; border-radius: 7px; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
-    .seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
-    .note { background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; max-width: 560px; }
+    .seg { display: inline-flex; background: var(--surface2, var(--bg)); border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.125); padding: 2px; gap: 2px; }
+    .seg button { border: 0; background: transparent; padding: 4px 10px; border-radius: calc(var(--radius, 8px) * 0.875); color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+    .seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); font-weight: 600; box-shadow: 0 1px 2px color-mix(in srgb, var(--shade, #000) 12%, transparent); }
+    .note { background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.125); padding: 6px 10px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; max-width: 560px; }
     .note small { color: var(--muted); }
-    .btn { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 8px; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+    .btn { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: var(--radius, 8px); padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
     .btn:disabled { opacity: .6; cursor: default; }
     .zoom { position: absolute; right: 10px; bottom: 10px; display: grid; gap: 4px; }
-    .ib { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 8px; width: 32px; height: 32px; display: grid; place-items: center; cursor: pointer; padding: 0; }
+    .ib { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: var(--radius, 8px); width: 32px; height: 32px; display: grid; place-items: center; cursor: pointer; padding: 0; }
     @media (hover: hover) and (pointer: fine) { .btn:hover:not(:disabled), .ib:hover { background: var(--surface2, var(--bg)); } }
     aside { position: absolute; right: 54px; bottom: 10px; width: min(300px, calc(100% - 80px)); max-height: calc(100% - 70px); overflow: auto;
-      background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; box-shadow: 0 4px 16px rgb(0 0 0 / .12); }
+      background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.5); padding: 10px 12px; font-size: 13px; box-shadow: 0 4px 16px color-mix(in srgb, var(--shade, #000) 12%, transparent); }
     aside header { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
     aside h4 { margin: 0 0 2px; font-size: 15px; }
     aside header small { color: var(--muted); }
@@ -58,7 +58,7 @@ export class FamilyMap extends PhxElement {
     aside li a { color: var(--accent); cursor: pointer; text-decoration: none; }
     aside li small { color: var(--muted); }
     @media (hover: hover) and (pointer: fine) { aside li a:hover { text-decoration: underline; } }
-    .attr { position: absolute; right: 54px; bottom: 4px; font-size: 11px; color: var(--muted); background: color-mix(in srgb, var(--surface) 80%, transparent); padding: 1px 6px; border-radius: 6px; text-decoration: none; }
+    .attr { position: absolute; right: 54px; bottom: 4px; font-size: 11px; color: var(--muted); background: color-mix(in srgb, var(--surface) 80%, transparent); padding: 1px 6px; border-radius: calc(var(--radius, 8px) * 0.75); text-decoration: none; }
     a.attr { color: var(--fg); }
     .empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); padding: 20px; text-align: center; pointer-events: none; }
     @media (max-width: 600px) { aside { right: 10px; bottom: 54px; width: calc(100% - 20px); max-height: 45%; } }
