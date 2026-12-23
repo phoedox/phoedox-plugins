@@ -278,7 +278,7 @@ class TimelineView extends PhxElement {
   };
   static styles = css`
     :host { display: block; }
-    .blk { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 14px 16px; color: var(--fg); font-family: var(--font-body, system-ui, sans-serif); font-size: 14px; }
+    .blk { border: 1px solid var(--line); border-radius: calc(var(--radius, 8px) * 1.5); background: var(--surface); padding: 14px 16px; color: var(--fg); font-family: var(--font-body, system-ui, sans-serif); font-size: 14px; }
     :host([board]) { height: 100%; }
     :host([board]) .blk { border: 0; border-radius: 0; height: 100%; box-sizing: border-box; overflow: auto; }
     h3 { margin: 0 0 10px; font-size: 16px; }

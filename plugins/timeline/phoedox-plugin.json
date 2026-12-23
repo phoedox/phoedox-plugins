@@ -8,7 +8,7 @@
     { "file": "screenshots/whiteboard.webp", "caption": "A horizontal timeline on a whiteboard, next to sticky notes" },
     { "file": "screenshots/graph.webp", "caption": "Contracts and warranties from the knowledge graph, kept up to date" }
   ],
-  "version": "1.1.0",
+  "version": "1.1.1",
   "hostApi": "1",
   "description": "A ```timeline block for pages and whiteboards: dated events, one per line, with an optional end date or \"– today\", a colour and indented description lines, plus dates from the knowledge graph (from: contract, from: device.warranty_until, from: contract.start .. contract.end). Shown as a vertical list grouped by year or month, or on a horizontal time axis. Titles and descriptions keep Markdown, @entry mentions and [[page]] links.",
   "engines": {
