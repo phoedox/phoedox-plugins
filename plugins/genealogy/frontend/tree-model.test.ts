@@ -99,3 +99,11 @@ test("expand all stays within the chosen generations", () => {
   // Descendants: nothing above the person.
   expect(expandable({ ...(ch as object), view: "descendants" } as never, 3)).not.toContainEqual(["inlaw", "parents"]);
 });
+
+test("side of the start person", () => {
+  const s = readSpec("@anna\nview: family\nseite: mütterlicherseits");
+  expect(s.side).toBe("mother");
+  expect(specText(s)).toContain("side: mother");
+  expect(readSpec("@anna").side).toBe("");
+  expect(specText(readSpec("@anna"))).not.toContain("side:");
+});

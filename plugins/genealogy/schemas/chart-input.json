@@ -17,6 +17,15 @@
       "minimum": 1,
       "maximum": 12
     },
+    "side": {
+      "type": "string",
+      "enum": [
+        "",
+        "mother",
+        "father"
+      ],
+      "description": "genealogy.chart: only the mother's or the father's side of the person (their other parent, that parent's ancestors and half-siblings through them are left out); empty = both"
+    },
     "open": {
       "type": "array",
       "description": "genealogy.chart: branches to open, e.g. \"@georg-schmidt siblings\" (parents, siblings or children)",

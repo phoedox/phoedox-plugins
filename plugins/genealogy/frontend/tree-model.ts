@@ -43,7 +43,9 @@ export interface Chart { title?: string; root?: string; view: View; generations:
 /** slug → branch → open (true) or closed (false). */
 export type Toggles = Record<string, Partial<Record<Branch, boolean>>>;
 
-export interface Spec { root: string; view: View; gens: number; title: string; toggles: Toggles }
+/** side: only the mother's or the father's side of the start person ("" = both). */
+export type Side = "" | "mother" | "father";
+export interface Spec { root: string; view: View; gens: number; title: string; toggles: Toggles; side?: Side }
 
 const branchWords: Record<string, Branch> = {
   parents: "parents", parent: "parents", eltern: "parents", up: "parents", ancestors: "parents", vorfahren: "parents",
@@ -65,6 +67,14 @@ export function readToggles(v: string, open: boolean, into: Toggles) {
   }
 }
 
+export function readSide(v: string): Side | null {
+  const s = v.trim().toLowerCase();
+  if (/^(|both|beide|all|alle)$/.test(s)) return "";
+  if (/^(mother|maternal|mother's side|mutter|mütterlich|mütterlicherseits|mutterseite)$/.test(s)) return "mother";
+  if (/^(father|paternal|father's side|vater|väterlich|väterlicherseits|vaterseite)$/.test(s)) return "father";
+  return null;
+}
+
 export function readView(v: string): View | null {
   const s = v.trim().toLowerCase();
   if (/^(family|familie|hourglass|sanduhr|all|alle)$/.test(s)) return "family";
@@ -76,7 +86,7 @@ export function readView(v: string): View | null {
 
 /** The block's person, view, generations, title and branches (as the backend reads them). */
 export function readSpec(src: string): Spec {
-  const s: Spec = { root: "", view: "ancestors", gens: 4, title: "", toggles: {} };
+  const s: Spec = { root: "", view: "ancestors", gens: 4, title: "", toggles: {}, side: "" };
   for (const raw of src.split("\n")) {
     const l = raw.trim();
     const m = /^([a-zäöü]+)\s*:\s*(.*)$/i.exec(l);
@@ -92,6 +102,7 @@ export function readSpec(src: string): Spec {
     else if (["open", "offen", "auf"].includes(key)) readToggles(v, true, s.toggles);
     else if (["closed", "close", "zu", "geschlossen"].includes(key)) readToggles(v, false, s.toggles);
     else if (["title", "titel"].includes(key)) s.title = v.trim();
+    else if (["side", "seite", "line", "linie"].includes(key)) s.side = readSide(v) ?? s.side;
   }
   return s;
 }
@@ -108,6 +119,7 @@ export function specText(s: Spec): string {
   const { open, closed } = toggleLists(s.toggles);
   return [
     `@${s.root}`, `view: ${s.view}`, `generations: ${s.gens}`,
+    ...(s.side ? [`side: ${s.side}`] : []),
     ...(open.length ? [`open: ${open.join(", ")}`] : []),
     ...(closed.length ? [`closed: ${closed.join(", ")}`] : []),
     ...(s.title ? [`title: ${s.title}`] : []),

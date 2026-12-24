@@ -708,3 +708,48 @@ func TestInnerSiblingsOutsideTheWholeSide(t *testing.T) {
 		}
 	}
 }
+
+// side: mother keeps the mother's ancestors and leaves the father's side out.
+func TestChartSide(t *testing.T) {
+	for seed := int64(1); seed <= 10; seed++ {
+		f, focus := bigFamily(seed)
+		root := f.Find(focus)
+		par := parentsOrdered(root)
+		father, mother := par[0], par[1]
+		for _, view := range []string{"family", "ancestors"} {
+			both := Layout(f, Spec{Root: focus, View: view, Generations: 4}, open(), "en")
+			ch := Layout(f, Spec{Root: focus, View: view, Generations: 4, Side: "mother"}, open(), "en")
+			checkChart(t, fmt.Sprintf("seed %d %s mother", seed, view), ch)
+			ids := map[string]bool{}
+			for _, b := range ch.Boxes {
+				ids[b.Slug] = true
+			}
+			if !ids[mother.Slug] || ids[father.Slug] || len(ch.Boxes) >= len(both.Boxes) {
+				t.Fatalf("seed %d %s: mother %v father %v, %d of %d boxes", seed, view, ids[mother.Slug], ids[father.Slug], len(ch.Boxes), len(both.Boxes))
+			}
+			for _, gp := range father.Parents {
+				if ids[gp.Slug] {
+					t.Fatalf("seed %d %s: father's parent %s shown", seed, view, gp.Slug)
+				}
+			}
+			for _, gp := range mother.Parents {
+				if !ids[gp.Slug] {
+					t.Fatalf("seed %d %s: mother's parent %s missing", seed, view, gp.Slug)
+				}
+			}
+			fa := Layout(f, Spec{Root: focus, View: view, Generations: 4, Side: "father"}, open(), "en")
+			checkChart(t, fmt.Sprintf("seed %d %s father", seed, view), fa)
+			for _, b := range fa.Boxes {
+				if b.Slug == mother.Slug {
+					t.Fatalf("seed %d %s: mother on the father's side", seed, view)
+				}
+			}
+		}
+	}
+	if s, ps := ParseSpec("@anna\nseite: mütterlicherseits"); len(ps) != 0 || s.Side != "mother" {
+		t.Fatalf("parse: %+v %v", s, ps)
+	}
+	if _, ps := ParseSpec("@anna\nside: uncle"); len(ps) != 1 {
+		t.Fatalf("bad side accepted: %v", ps)
+	}
+}

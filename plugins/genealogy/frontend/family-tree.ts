@@ -5,7 +5,7 @@ import { mapSvg, TILES, type MapData } from "./origin-map";
 import { defaultOpts, fitSheet, MARGIN, MIN_PT, PAPERS, paperFor, posterSvg, type DateMode, type Orient, type Paper, type PrintOpts, splitSides, sideParents, type Flow, type Split } from "./print";
 import {
   boxLines, expandable, H, handleBranch, handleLabel, handleRect, linkPath, neighbour, readSpec, relDash, relPillWidth, specText, toggleLists, W,
-  type Box, type Chart, type Link, type Rel, type Spec, type Toggles, type View,
+  type Box, type Chart, type Link, type Rel, type Side, type Spec, type Toggles, type View,
 } from "./tree-model";
 
 interface Item { label?: string; text: string; slug?: string; note?: string; rel?: Rel }
@@ -49,6 +49,8 @@ export class FamilyTree extends PhxElement {
     .wrap.full { position: fixed; inset: 0; z-index: 1000; border-radius: 0; border: 0; }
     :host(:fullscreen) .wrap { height: 100vh; border-radius: 0; border: 0; }
     .title { padding: 10px 14px 0; font-weight: 600; font-size: 15px; background: var(--surface); }
+    .side { display: flex; gap: 8px; align-items: center; padding: 8px 14px 0; font-size: 13px; color: var(--muted); background: var(--surface); }
+    .side button { padding: 2px 8px; font-size: 13px; }
     .bar { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--surface); font-size: 13px; }
     .crumbs { display: flex; align-items: center; gap: 2px; min-width: 0; flex: 1 1 260px; }
     .crumbs ol { display: flex; align-items: center; gap: 2px; list-style: none; margin: 0; padding: 0; min-width: 0; overflow: hidden; }
@@ -187,6 +189,8 @@ export class FamilyTree extends PhxElement {
   private view: View = "ancestors";
   private gens = 4;
   private heading = "";
+  /** Only one parent's side of the block's start person (ADR-0127). */
+  private side: Side = "";
   private hist: Step[] = [];
   private seq = 0;
   private expanding = false;
@@ -256,6 +260,7 @@ export class FamilyTree extends PhxElement {
       this.view = s.view;
       this.gens = s.gens;
       this.heading = s.title;
+      this.side = s.side ?? "";
       this.hist = s.root ? [{ root: s.root, name: s.root, toggles: s.toggles }] : [];
       this.chart = null;
       this.els.clear();
@@ -269,7 +274,7 @@ export class FamilyTree extends PhxElement {
     const n = ++this.seq;
     const { open, closed } = toggleLists(this.cur.toggles);
     try {
-      const ch = await this.sdk.tool<Chart>("genealogy.chart", { person: this.cur.root, view: this.view, generations: this.gens, open, closed, lang: this.sdk.ui.locale() });
+      const ch = await this.sdk.tool<Chart>("genealogy.chart", { person: this.cur.root, view: this.view, generations: this.gens, open, closed, side: this.sideNow(), lang: this.sdk.ui.locale() });
       if (n !== this.seq || ch.missing) return;
       const root = ch.boxes.find((b) => b.root);
       if (root) this.cur.name = root.name;
@@ -568,7 +573,7 @@ export class FamilyTree extends PhxElement {
         if (!todo.length) break;
         if (ch.boxes.length >= MAX_ALL) { capped = true; break; }
         const { open, closed } = toggleLists(tg);
-        ch = await this.sdk.tool<Chart>("genealogy.chart", { person: this.cur.root, view: this.view, generations: this.gens, open, closed, lang: this.sdk.ui.locale() });
+        ch = await this.sdk.tool<Chart>("genealogy.chart", { person: this.cur.root, view: this.view, generations: this.gens, open, closed, side: this.sideNow(), lang: this.sdk.ui.locale() });
         if (n !== this.seq) return;
       }
       if (capped) this.sdk.ui.toast(fill(this.t.too_many, { n: ch.boxes.length }));
@@ -650,8 +655,13 @@ export class FamilyTree extends PhxElement {
     } else this.go(slug);
   }
 
+  /** The side applies to the block's start person, not to people one moved to. */
+  private sideNow(): Side {
+    return this.side && this.hist.length === 1 ? this.side : "";
+  }
+
   private async copyBlock() {
-    const spec: Spec = { root: this.cur.root, view: this.view, gens: this.gens, title: this.heading, toggles: this.cur.toggles };
+    const spec: Spec = { root: this.cur.root, view: this.view, gens: this.gens, title: this.heading, toggles: this.cur.toggles, side: this.sideNow() };
     try {
       await navigator.clipboard.writeText("```familytree\n" + specText(spec) + "\n```\n");
       this.sdk.ui.toast(this.t.copied);
@@ -844,6 +854,8 @@ export class FamilyTree extends PhxElement {
     const hits = this.hits;
     return html`<div class="wrap ${this.full ? "full" : ""}">
       ${this.heading ? html`<div class="title">${this.heading}</div>` : nothing}
+      ${this.sideNow() && this.view !== "descendants" && this.view !== "map" ? html`<div class="side">${this.side === "mother" ? t.side_mother : t.side_father}
+        <button class="ghost" @click=${() => { this.side = ""; void this.load(this.cur.root); }}>${t.side_both}</button></div>` : nothing}
       <div class="bar">
         ${this.crumbs()}
         <div class="tools">
@@ -908,7 +920,7 @@ export class FamilyTree extends PhxElement {
       if (map) {
         const lines = this.$<FamilyMap>("phx-familymap")?.lines ?? 2;
         this.pmap = await this.sdk.tool<MapData>("genealogy.map", { person: this.cur.root, generations: this.gens, lines, lang: this.sdk.ui.locale() });
-      } else this.pchart = await this.sdk.tool<Chart>("genealogy.chart", { person: this.cur.root, view: this.view, generations: this.gens, open, closed, lang: this.sdk.ui.locale(), details: true });
+      } else this.pchart = await this.sdk.tool<Chart>("genealogy.chart", { person: this.cur.root, view: this.view, generations: this.gens, open, closed, side: this.sideNow(), lang: this.sdk.ui.locale(), details: true });
     } catch {
       this.printing = false;
       this.sdk.ui.toast(t.failed, "error");

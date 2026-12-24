@@ -74,7 +74,11 @@ and stored in the first form.
    people; readers can switch its background to OpenStreetMap or OpenTopoMap tiles
    after agreeing to load them),
    `generations: 4` and, to show side branches, `open: @person siblings` (also
-   `parents`, `children`; `closed:` hides them). `genealogy.find` finds people by name,
+   `parents`, `children`; `closed:` hides them). `side: mother` (or `father`) keeps
+   only that parent's side of the person – "everything on my mother's side, the rest
+   hidden": the other parent, their ancestors and half-siblings through them are left
+   out; readers can switch back to both sides. Combine it with `open:` to show the
+   mother's siblings and their families. `genealogy.find` finds people by name,
    birth name, year or place. People print the block with its printer button as a
    poster (A4 to A0) and choose the details: dates, places, birth names, occupations,
    weddings; open the branches that belong on the poster first. When a tree is too wide

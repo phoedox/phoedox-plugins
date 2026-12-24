@@ -21,6 +21,23 @@ type Spec struct {
 	Toggles map[string]map[string]bool
 	// Details adds full dates, places, occupations and weddings for print.
 	Details bool
+	// Side keeps only one parent's side of the person: "mother" or
+	// "father" ("" = both). The other parent, their ancestors and the
+	// half-siblings through them are left out.
+	Side string
+}
+
+// ParseSide reads mother, maternal, mütterlicherseits … and father, paternal, väterlicherseits ….
+func ParseSide(v string) (string, bool) {
+	switch strings.ToLower(strings.TrimSpace(v)) {
+	case "", "both", "beide", "all", "alle":
+		return "", true
+	case "mother", "maternal", "mother's side", "mutter", "mütterlich", "mütterlicherseits", "mutterseite":
+		return "mother", true
+	case "father", "paternal", "father's side", "vater", "väterlich", "väterlicherseits", "vaterseite":
+		return "father", true
+	}
+	return "", false
 }
 
 // Problem is a finding in a block's source.
@@ -100,7 +117,7 @@ func ParseSpec(src string) (Spec, []Problem) {
 				s.Root = m[1]
 				continue
 			}
-			ps = append(ps, Problem{i + 1, fmt.Sprintf("unknown line %q: write @person, view: family|ancestors|descendants, generations: 1–8, open: @person siblings, closed: @person parents or title: …", l)})
+			ps = append(ps, Problem{i + 1, fmt.Sprintf("unknown line %q: write @person, view: family|ancestors|descendants, generations: 1–8, side: mother|father, open: @person siblings, closed: @person parents or title: …", l)})
 			continue
 		}
 		v = strings.TrimSpace(v)
@@ -135,6 +152,12 @@ func ParseSpec(src string) (Spec, []Problem) {
 			}
 		case "title", "titel":
 			s.Title = v
+		case "side", "seite", "line", "linie":
+			if side, ok := ParseSide(v); ok {
+				s.Side = side
+			} else {
+				ps = append(ps, Problem{i + 1, fmt.Sprintf("side %q: write mother or father", v)})
+			}
 		default:
 			ps = append(ps, Problem{i + 1, fmt.Sprintf("unknown key %q", k)})
 		}
@@ -462,8 +485,12 @@ func (l *layouter) desc(p *Person, depth, def int, role, side string, of *Person
 func (l *layouter) anc(p *Person, core *blk, side, outer string, d int) *blk {
 	g := core
 	var sibs []*Person
+	only := l.sideParent(p, d)
 	if l.sibs(p, d) {
 		for _, s := range l.f.Siblings(p) {
+			if only != nil && !hasAny(s.Parents, only) {
+				continue // a half-sibling through the other side
+			}
 			if !l.skip(s) {
 				sibs = append(sibs, s)
 				l.placed[s] = true // before their families are laid out
@@ -521,6 +548,16 @@ func (l *layouter) anc(p *Person, core *blk, side, outer string, d int) *blk {
 		return g
 	}
 	parents, extras := mainParents(p, parents)
+	if only != nil {
+		// One side only: that parent, with the further parents who are its partners.
+		keep := []*Person{}
+		for _, x := range extras {
+			if partnerOf(only, x) {
+				keep = append(keep, x)
+			}
+		}
+		parents, extras = []*Person{only}, keep
+	}
 	for _, par := range append(append([]*Person(nil), parents...), extras...) {
 		l.placed[par] = true
 	}
@@ -663,6 +700,35 @@ func (l *layouter) anc(p *Person, core *blk, side, outer string, d int) *blk {
 }
 
 // hasAny tells whether list holds one of ps (nil ignored).
+// sideParent is the one parent of the start person whose side the block
+// keeps (Spec.Side), or nil.
+func (l *layouter) sideParent(p *Person, d int) *Person {
+	if d != 0 || l.s.Side == "" {
+		return nil
+	}
+	var cand []*Person
+	for _, par := range parentsOrdered(p) {
+		if !l.pv.Hidden(par) {
+			cand = append(cand, par)
+		}
+	}
+	main, _ := mainParents(p, cand)
+	want := map[string]string{"mother": "female", "father": "male"}[l.s.Side]
+	for _, par := range main {
+		if attr(par.Entity, "sex") == want {
+			return par
+		}
+	}
+	// Unknown sex: fathers stand left, mothers right.
+	if len(main) == 2 {
+		if l.s.Side == "mother" {
+			return main[1]
+		}
+		return main[0]
+	}
+	return nil
+}
+
 func hasAny(list []*Person, ps ...*Person) bool {
 	for _, p := range ps {
 		if p != nil && contains(list, p) {
