@@ -50,7 +50,7 @@ export class FamilyTree extends PhxElement {
     :host(:fullscreen) .wrap { height: 100vh; border-radius: 0; border: 0; }
     .title { padding: 10px 14px 0; font-weight: 600; font-size: 15px; background: var(--surface); }
     .side { display: flex; gap: 8px; align-items: center; padding: 8px 14px 0; font-size: 13px; color: var(--muted); background: var(--surface); }
-    .side button { padding: 2px 8px; font-size: 13px; }
+    .side button { padding: 2px 8px; font-size: 13px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: calc(var(--radius, 8px) * 0.875); }
     .bar { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--surface); font-size: 13px; }
     .crumbs { display: flex; align-items: center; gap: 2px; min-width: 0; flex: 1 1 260px; }
     .crumbs ol { display: flex; align-items: center; gap: 2px; list-style: none; margin: 0; padding: 0; min-width: 0; overflow: hidden; }
@@ -658,6 +658,12 @@ export class FamilyTree extends PhxElement {
   /** The side applies to the block's start person, not to people one moved to. */
   private sideNow(): Side {
     return this.side && this.hist.length === 1 ? this.side : "";
+  }
+
+  /** The view as the reader opened it, e.g. to keep it in a family tree document. */
+  currentSpec(): Spec | null {
+    if (!this.hist.length) return null;
+    return { root: this.cur.root, view: this.view, gens: this.gens, title: this.heading, toggles: this.cur.toggles, side: this.sideNow() };
   }
 
   private async copyBlock() {

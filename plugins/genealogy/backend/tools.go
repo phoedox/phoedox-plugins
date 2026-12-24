@@ -178,6 +178,21 @@ func RunTool(h Host, tc pdk.ToolCall) (any, error) {
 			return nil, err
 		}
 		return Geocode(h, f, in.Place, lang(in.Lang))
+	case "genealogy.people", "genealogy.sources":
+		in, err := decodeArgs[struct {
+			Lang string `json:"lang"`
+		}](tc.Args)
+		if err != nil {
+			return nil, err
+		}
+		f, err := load(h)
+		if err != nil {
+			return nil, err
+		}
+		if tc.Name == "genealogy.sources" {
+			return ListSources(f, lang(in.Lang)), nil
+		}
+		return AllPeople(f, lang(in.Lang)), nil
 	case "genealogy.find":
 		in, err := decodeArgs[struct {
 			Query string `json:"query"`

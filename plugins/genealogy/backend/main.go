@@ -33,6 +33,22 @@ func tool() int32 {
 	return pdk.HandleTool(func(tc pdk.ToolCall) (any, error) { return RunTool(host{}, tc) })
 }
 
+//go:wasmexport doc_validate
+func docValidate() int32 {
+	return pdk.HandleDocValidate(func(in pdk.DocValidateInput) (pdk.DocValidateResult, error) {
+		f, err := load(host{})
+		if err != nil {
+			return pdk.DocValidateResult{}, err
+		}
+		return ValidateTreeDoc(f, in.Content), nil
+	})
+}
+
+//go:wasmexport doc_render
+func docRender() int32 {
+	return pdk.HandleDocRender(func(in pdk.DocRenderInput) (pdk.DocRenderResult, error) { return RenderTreeDoc(host{}, in) })
+}
+
 //go:wasmexport block_render
 func blockRender() int32 {
 	return pdk.HandleBlockRender(func(in pdk.BlockRender) (pdk.BlockResult, error) { return RenderBlock(host{}, in) })

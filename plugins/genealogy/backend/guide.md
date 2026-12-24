@@ -66,7 +66,10 @@ and stored in the first form.
    recorded. A married name without `from` takes the wedding date of that partnership.
    Women often had a surname per marriage: ask for each one instead of guessing it
    from the husband's name.
-6. Show the result: `genealogy.tree` (outline) or a page block
+6. Show the result: for a family tree of its own create a document of type `familytree`
+   (tabs Tree, People, Origin map, Sources; content `{root, view, generations, side, open,
+   closed, title}`, root without `@`), for a view inside another page the block. Also
+   `genealogy.tree` (outline) or the page block
    ```` ```familytree ```` with `@person`, `view: family|ancestors|descendants|map`
    (map: the origin map, ancestors at their birth places with lines to the child,
    coloured by family line; places need lat/lon – `genealogy.map` lists those without,
